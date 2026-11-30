@@ -104,6 +104,18 @@ final class Hooks
     /** Filters the `WP_Query` arguments used by the property search. */
     public const FILTER_PROPERTY_QUERY_ARGS = 'homlity/property/query_args';
 
+    /** Allows a listing to disable nearby suggestions. @since 3.0.0 */
+    public const FILTER_NEARBY_SUGGESTIONS_ENABLED = 'homlity/search/nearby_suggestions_enabled';
+
+    /** Filters the ordered radii used by nearby suggestions. @since 3.0.0 */
+    public const FILTER_NEARBY_RADII = 'homlity/search/nearby_radii';
+
+    /** Supplies a custom geographic anchor for nearby suggestions. @since 3.0.0 */
+    public const FILTER_NEARBY_ANCHOR = 'homlity/search/nearby_anchor';
+
+    /** Fires after a nearby suggestion block is selected. @since 3.0.0 */
+    public const ACTION_NEARBY_SUGGESTIONS_SHOWN = 'homlity/search/nearby_suggestions_shown';
+
     /** Filters whether an extension is considered compatible with this install. */
     public const FILTER_EXTENSION_IS_COMPATIBLE = 'homlity/extension/is_compatible';
 
@@ -129,6 +141,7 @@ final class Hooks
             self::PROPERTY_SYNCHRONIZED,
             self::PROPERTY_STATUS_CHANGED,
             self::PROPERTY_IMAGES_CHANGED,
+            self::ACTION_NEARBY_SUGGESTIONS_SHOWN,
         ];
     }
 
@@ -145,6 +158,9 @@ final class Hooks
             self::FILTER_PROPERTY_NORMALIZED,
             self::FILTER_PROPERTY_DATA,
             self::FILTER_PROPERTY_QUERY_ARGS,
+            self::FILTER_NEARBY_SUGGESTIONS_ENABLED,
+            self::FILTER_NEARBY_RADII,
+            self::FILTER_NEARBY_ANCHOR,
             self::FILTER_EXTENSION_IS_COMPATIBLE,
         ];
     }

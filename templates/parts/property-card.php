@@ -337,6 +337,9 @@ $hoverClass = ' property-card--hover-' . sanitize_html_class($hoverEffect);
 $priceLines = $showPrice ? CardPriceResolver::forPost((int) $post_id) : [];
 ?>
 <article <?php post_class('property-card' . $presetClass . $hoverClass, $post_id); ?> data-property-id="<?php echo esc_attr($post_id); ?>">
+    <?php if (isset($cardOptions['distance_km']) && is_numeric($cardOptions['distance_km'])) : $distance = (float) $cardOptions['distance_km']; ?>
+        <span class="property-card__distance"><?php echo esc_html($distance < 1 ? sprintf(__('%s m', 'homlity-real-estate'), number_format_i18n($distance * 1000, 0)) : sprintf(__('a %s km', 'homlity-real-estate'), number_format_i18n($distance, 1))); ?></span>
+    <?php endif; ?>
     <a href="<?php echo esc_url(get_permalink($post_id)); ?>"<?php if (!empty($cardOptions['link_new_tab'])): ?> target="_blank" rel="noopener noreferrer"<?php endif; ?>>
         <div class="property-card__gallery">
             <?php if ($featured && empty($tagTerms)): ?>

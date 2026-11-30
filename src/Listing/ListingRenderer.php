@@ -16,6 +16,7 @@ use Homlity\PluginInmobiliario\Services\PropertyPostType;
 use Homlity\PluginInmobiliario\Services\PropertyTaxonomies;
 use Homlity\PluginInmobiliario\Services\RelatedPropertiesQueryBuilder;
 use Homlity\PluginInmobiliario\Services\TemplateService;
+use Homlity\PluginInmobiliario\Search\NearbySuggestionService;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -235,6 +236,16 @@ class ListingRenderer
         } else {
             PropertySearchService::rememberQueryTotal($args, (int) $query->found_posts);
         }
+        $primaryTotal = (int) $query->found_posts;
+        $suggestion = (new NearbySuggestionService($this->search))->suggest([
+            ...$params,
+            'nearby_suggestions' => $config->nearbySuggestions(),
+            'nearby_radii_km' => $config->nearbyRadiiKm(),
+            'nearby_notice' => $config->nearbyNotice(),
+        ], $query);
+        if ($suggestion !== null) {
+            $query = $suggestion['query'];
+        }
         self::primeQueryCaches($query);
 
         TemplateService::includeComponent($config->listingTemplate(), [
@@ -242,6 +253,8 @@ class ListingRenderer
             'query'  => $query,
             'search' => $this->search,
             'params' => $params,
+            'suggestion' => $suggestion,
+            'primary_total' => $primaryTotal,
         ]);
 
         wp_reset_postdata();
@@ -403,7 +416,7 @@ class ListingRenderer
      * Render a single page of cards as an HTML string (used by the AJAX handler).
      * The card template is chosen from $config->cardTemplate().
      */
-    public function renderCards(\WP_Query $query, ListingConfig $config): string
+    public function renderCards(\WP_Query $query, ListingConfig $config, ?array $suggestion = null): string
     {
         self::primeQueryCaches($query);
         ob_start();
@@ -411,9 +424,13 @@ class ListingRenderer
         if ($query->have_posts()) {
             while ($query->have_posts()) {
                 $query->the_post();
+                $options = $config->cardOptions();
+                if ($suggestion !== null && isset($suggestion['distances'][get_the_ID()])) {
+                    $options['distance_km'] = (float) $suggestion['distances'][get_the_ID()];
+                }
                 TemplateService::includeComponent($config->cardTemplate(), [
                     'post_id' => get_the_ID(),
-                    'card_options' => $config->cardOptions(),
+                    'card_options' => $options,
                 ]);
             }
             wp_reset_postdata();

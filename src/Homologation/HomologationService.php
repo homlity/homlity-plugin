@@ -161,6 +161,159 @@ class HomologationService
         return $termId;
     }
 
+    /**
+     * Terms of a taxonomy that share a name once accents and case are
+     * ignored ("Bogotá" / "Bogota"), largest first inside each group.
+     *
+     * Neighborhoods legitimately repeat across cities ("El Centro"), so for
+     * them only terms of the same city count as duplicates.
+     *
+     * @return array<int, list<\WP_Term>>
+     */
+    public function duplicateGroups(string $taxonomy): array
+    {
+        if (!taxonomy_exists($taxonomy)) {
+            return [];
+        }
+
+        $terms = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false, 'fields' => 'all']);
+        if (is_wp_error($terms)) {
+            return [];
+        }
+
+        $perCity = $taxonomy === EntityType::TAXONOMY_MAP[EntityType::NEIGHBORHOOD];
+        $groups  = [];
+        foreach ($terms as $term) {
+            if (!$term instanceof \WP_Term) {
+                continue;
+            }
+            $key = sanitize_title($term->name);
+            if ($perCity) {
+                $key .= '|' . (int) get_term_meta((int) $term->term_id, '_parent_city', true);
+            }
+            $groups[$key][] = $term;
+        }
+
+        $groups = array_values(array_filter($groups, static fn(array $group): bool => count($group) > 1));
+        foreach ($groups as &$group) {
+            usort($group, static fn(\WP_Term $a, \WP_Term $b): int => [(int) ($b->count ?? 0), $a->term_id] <=> [(int) ($a->count ?? 0), $b->term_id]);
+        }
+        unset($group);
+
+        return $groups;
+    }
+
+    /**
+     * Fold a duplicated term into the one that stays.
+     *
+     * Moves the properties, the CRM mappings, the child terms (neighborhoods
+     * hang from cities, cities from states), the localities and the base
+     * search location over to $intoId, then deletes $fromId.
+     *
+     * @return array{posts:int,mappings:int,children:int,localities:int}|\WP_Error
+     */
+    public function mergeTerms(string $taxonomy, int $fromId, int $intoId): array|\WP_Error
+    {
+        $from = get_term($fromId, $taxonomy);
+        $into = get_term($intoId, $taxonomy);
+        if (!$from instanceof \WP_Term || !$into instanceof \WP_Term) {
+            return new \WP_Error('homlity_merge_missing', __('Alguno de los dos términos no existe en esa taxonomía.', 'homlity-real-estate'));
+        }
+        if ($fromId === $intoId) {
+            return new \WP_Error('homlity_merge_same', __('No se puede fusionar un término consigo mismo.', 'homlity-real-estate'));
+        }
+
+        $result = ['posts' => 0, 'mappings' => 0, 'children' => 0, 'localities' => 0];
+
+        $objects = get_objects_in_term($fromId, $taxonomy);
+        foreach (is_wp_error($objects) ? [] : $objects as $objectId) {
+            wp_remove_object_terms((int) $objectId, $fromId, $taxonomy);
+            wp_set_object_terms((int) $objectId, [$intoId], $taxonomy, true);
+            $result['posts']++;
+        }
+
+        $entityType = array_search($taxonomy, EntityType::TAXONOMY_MAP, true);
+        if (is_string($entityType)) {
+            foreach ($this->repository->findByCanonical($entityType, $fromId) as $row) {
+                $this->repository->upsert(
+                    entityType:      $entityType,
+                    source:          (string) $row->source,
+                    sourceId:        (string) $row->source_id,
+                    sourceName:      (string) $row->source_name,
+                    canonicalTermId: $intoId,
+                    canonicalName:   $into->name,
+                    canonicalSlug:   $into->slug,
+                    sourceSlug:      (string) ($row->source_slug ?? ''),
+                );
+                $result['mappings']++;
+            }
+        }
+
+        $metaKey = match ($taxonomy) {
+            EntityType::TAXONOMY_MAP[EntityType::COUNTRY] => '_parent_country',
+            EntityType::TAXONOMY_MAP[EntityType::STATE]   => '_parent_state',
+            EntityType::TAXONOMY_MAP[EntityType::CITY]    => '_parent_city',
+            default                                       => null,
+        };
+        $geoTaxonomies = [
+            EntityType::TAXONOMY_MAP[EntityType::STATE],
+            EntityType::TAXONOMY_MAP[EntityType::CITY],
+            EntityType::TAXONOMY_MAP[EntityType::NEIGHBORHOOD],
+        ];
+        foreach (array_unique(array_merge([$taxonomy], $geoTaxonomies)) as $childTaxonomy) {
+            if (!taxonomy_exists($childTaxonomy)) {
+                continue;
+            }
+            // Geo terms point at their parent from another taxonomy through
+            // `parent` (set on creation) and through the `_parent_*` meta.
+            $children = get_terms(['taxonomy' => $childTaxonomy, 'parent' => $fromId, 'hide_empty' => false, 'fields' => 'all']);
+            foreach (is_wp_error($children) ? [] : $children as $child) {
+                wp_update_term((int) $child->term_id, $childTaxonomy, ['parent' => $intoId]);
+                $result['children']++;
+            }
+            if ($metaKey === null) {
+                continue;
+            }
+            $linked = get_terms(['taxonomy' => $childTaxonomy, 'meta_key' => $metaKey, 'meta_value' => (string) $fromId, 'hide_empty' => false, 'fields' => 'all']);
+            foreach (is_wp_error($linked) ? [] : $linked as $child) {
+                update_term_meta((int) $child->term_id, $metaKey, $intoId);
+            }
+        }
+
+        if ($taxonomy === EntityType::TAXONOMY_MAP[EntityType::CITY]) {
+            $localities = get_posts([
+                'post_type'      => \Homlity\PluginInmobiliario\Services\LocalityPostType::POST_TYPE,
+                'post_status'    => 'any',
+                'posts_per_page' => -1,
+                'fields'         => 'ids',
+                'meta_key'       => \Homlity\PluginInmobiliario\Services\LocalityPostType::META_CITY_ID,
+                'meta_value'     => (string) $fromId,
+            ]);
+            foreach ($localities as $localityId) {
+                update_post_meta((int) $localityId, \Homlity\PluginInmobiliario\Services\LocalityPostType::META_CITY_ID, $intoId);
+                $result['localities']++;
+            }
+        }
+
+        $settings = get_option(HOMLITY_PLUGIN_SETTINGS_OPTION, []);
+        if (is_array($settings)) {
+            $changed = false;
+            foreach (['default_country', 'default_state', 'default_city', 'default_neighborhood'] as $key) {
+                if (absint($settings[$key] ?? 0) === $fromId) {
+                    $settings[$key] = $intoId;
+                    $changed = true;
+                }
+            }
+            if ($changed) {
+                update_option(HOMLITY_PLUGIN_SETTINGS_OPTION, $settings);
+            }
+        }
+
+        wp_delete_term($fromId, $taxonomy);
+
+        return $result;
+    }
+
     // ─── Admin helpers ────────────────────────────────────────────────────────
 
     /**
@@ -218,11 +371,56 @@ class HomologationService
             return (int) $terms[0]->term_id;
         }
 
+        // Same parent, same name written with or without accents
+        // ("Bogotá" / "Bogota"): both normalise to the same slug.
+        $sameParent = $this->findTermBySlugOfName($name, $taxonomy, $parent);
+        if ($sameParent > 0) {
+            return $sameParent;
+        }
+
         // For root-level terms, also try without parent restriction
         if ($parent === 0) {
             $existing = get_term_by('name', $name, $taxonomy);
             if ($existing instanceof \WP_Term) {
                 return $existing->term_id;
+            }
+
+            return 0;
+        }
+
+        // A root term is not tied to any place yet: it was seeded by the
+        // plugin or created by hand. A source that brings the parent adopts it
+        // instead of creating "bogota-2" next to it, and the adoption anchors
+        // it, so the same name under a different parent still gets its own term.
+        $orphan = $this->findTermBySlugOfName($name, $taxonomy, 0);
+        if ($orphan > 0) {
+            wp_update_term($orphan, $taxonomy, ['parent' => $parent]);
+            return $orphan;
+        }
+
+        return 0;
+    }
+
+    private function findTermBySlugOfName(string $name, string $taxonomy, int $parent): int
+    {
+        $key = sanitize_title($name);
+        if ($key === '') {
+            return 0;
+        }
+
+        $terms = get_terms([
+            'taxonomy'   => $taxonomy,
+            'parent'     => $parent,
+            'hide_empty' => false,
+            'fields'     => 'all',
+        ]);
+        if (is_wp_error($terms)) {
+            return 0;
+        }
+
+        foreach ($terms as $term) {
+            if ($term instanceof \WP_Term && sanitize_title($term->name) === $key) {
+                return (int) $term->term_id;
             }
         }
 

@@ -305,6 +305,9 @@ $hoverClass = ' property-card--hover-' . sanitize_html_class($hoverEffect);
              itemscope itemtype="https://schema.org/Product"
              data-property-id="<?php echo esc_attr($post_id); ?>"
              style="border-radius:var(--hpl-card-radius,16px);overflow:var(--hpl-card-overflow,hidden);">
+        <?php if (isset($cardOptions['distance_km']) && is_numeric($cardOptions['distance_km'])) : $distance = (float) $cardOptions['distance_km']; ?>
+            <span class="property-card__distance"><?php echo esc_html($distance < 1 ? sprintf(__('%s m', 'homlity-real-estate'), number_format_i18n($distance * 1000, 0)) : sprintf(__('a %s km', 'homlity-real-estate'), number_format_i18n($distance, 1))); ?></span>
+        <?php endif; ?>
 
         <meta itemprop="url" content="<?php echo esc_url(get_permalink($post_id)); ?>"/>
         <?php if ($featured && empty($tagTerms)) : ?>

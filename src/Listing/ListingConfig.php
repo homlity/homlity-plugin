@@ -64,6 +64,10 @@ class ListingConfig
         'geo_latitude'           => '',
         'geo_longitude'          => '',
         'geo_radius_km'          => 0,
+        'nearby_suggestions'     => true,
+        'nearby_radii_km'        => '1,2,5,10,20',
+        'nearby_notice'          => '',
+        'nearby_show_distance'   => true,
         'show_sort'              => true,
         'show_results_count'     => true,
         'show_pagination'        => true,
@@ -214,6 +218,10 @@ class ListingConfig
             'geo_latitude'          => sanitize_text_field($settings['geo_latitude'] ?? ''),
             'geo_longitude'         => sanitize_text_field($settings['geo_longitude'] ?? ''),
             'geo_radius_km'         => max(0, (float) ($settings['geo_radius_km'] ?? 0)),
+            'nearby_suggestions'    => !array_key_exists('nearby_suggestions', $settings) || !empty($settings['nearby_suggestions']),
+            'nearby_radii_km'       => sanitize_text_field((string) ($settings['nearby_radii_km'] ?? '1,2,5,10,20')),
+            'nearby_notice'         => sanitize_text_field((string) ($settings['nearby_notice'] ?? '')),
+            'nearby_show_distance'  => !array_key_exists('nearby_show_distance', $settings) || !empty($settings['nearby_show_distance']),
             'show_sort'             => !empty($settings['show_sort']),
             'show_results_count'    => !empty($settings['show_results_count']),
             'show_pagination'       => !empty($settings['show_pagination']),
@@ -338,6 +346,10 @@ class ListingConfig
             'geo_latitude'          => sanitize_text_field($atts['lat'] ?? ''),
             'geo_longitude'         => sanitize_text_field($atts['lng'] ?? ''),
             'geo_radius_km'         => max(0, (float) ($atts['radius_km'] ?? 0)),
+            'nearby_suggestions'    => $bool($atts['nearby_suggestions'] ?? null, true),
+            'nearby_radii_km'       => sanitize_text_field((string) ($atts['nearby_radii_km'] ?? '1,2,5,10,20')),
+            'nearby_notice'         => sanitize_text_field((string) ($atts['nearby_notice'] ?? '')),
+            'nearby_show_distance'  => $bool($atts['nearby_show_distance'] ?? null, true),
             'show_sort'             => $bool($atts['sort'] ?? null, true),
             'show_results_count'    => $bool($atts['results_count'] ?? null, true),
             'show_pagination'       => $bool($atts['pagination'] ?? null, true),
@@ -490,6 +502,10 @@ class ListingConfig
     public function geoLatitude(): string  { return (string) $this->data['geo_latitude']; }
     public function geoLongitude(): string { return (string) $this->data['geo_longitude']; }
     public function geoRadiusKm(): float   { return (float)  $this->data['geo_radius_km']; }
+    public function nearbySuggestions(): bool { return (bool) $this->data['nearby_suggestions']; }
+    public function nearbyRadiiKm(): string { return (string) $this->data['nearby_radii_km']; }
+    public function nearbyNotice(): string { return (string) $this->data['nearby_notice']; }
+    public function nearbyShowDistance(): bool { return (bool) $this->data['nearby_show_distance']; }
     public function showSort(): bool       { return (bool)   $this->data['show_sort']; }
     public function showResultsCount(): bool { return (bool) $this->data['show_results_count']; }
     public function showPagination(): bool { return (bool)   $this->data['show_pagination']; }
@@ -574,6 +590,8 @@ class ListingConfig
             'geo_latitude'     => $this->geoLatitude(),
             'geo_longitude'    => $this->geoLongitude(),
             'geo_radius_km'    => $this->geoRadiusKm(),
+            'nearby_suggestions' => $this->nearbySuggestions(),
+            'nearby_radii_km' => $this->nearbyRadiiKm(),
         ];
     }
 

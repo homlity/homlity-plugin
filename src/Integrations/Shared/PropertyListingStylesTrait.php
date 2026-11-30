@@ -52,6 +52,10 @@ trait PropertyListingStylesTrait
         $this->add_group_control('typography', ['name' => 'count_typography', 'label' => __('Tipografía del contador', 'homlity-real-estate'), 'selector' => $root . ' .property-listing__count']);
         $this->listingColor('count_color', __('Color del contador', 'homlity-real-estate'), $root, '--hpl-count-color');
         $this->listingColor('count_number_color', __('Color del número', 'homlity-real-estate'), $root . ' .property-listing__count-number');
+        $notice = $root . ' .property-listing__suggestion';
+        $this->listingColor('nearby_notice_color', __('Color del aviso de sugerencias', 'homlity-real-estate'), $notice);
+        $this->listingColor('nearby_notice_bg_color', __('Fondo del aviso de sugerencias', 'homlity-real-estate'), $notice, 'background-color');
+        $this->add_group_control('border', ['name' => 'nearby_notice_border', 'label' => __('Borde del aviso de sugerencias', 'homlity-real-estate'), 'selector' => $notice]);
         $sort = $root . ' .property-listing__sort';
         $this->add_group_control('typography', ['name' => 'sort_typography', 'label' => __('Tipografía del orden', 'homlity-real-estate'), 'selector' => $sort]);
         $this->listingColor('sort_text_color', __('Color del orden', 'homlity-real-estate'), $sort);

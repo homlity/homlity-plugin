@@ -80,6 +80,26 @@ namespace Homlity\PluginInmobiliario\Tests\Unit\Integrations {
             return $method->invoke($reflection->newInstanceWithoutConstructor(), (new PropertyFilterWidget())->get_controls(), $settings, '.test');
         }
 
+        /**
+         * Los colores repetidos siguen registrados para no perder lo que cada
+         * sitio guardó, pero solo aparecen en el panel mientras tienen valor.
+         */
+        public function testDuplicatedControlsOnlyShowWhileTheyHoldAValue(): void
+        {
+            $controls = (new PropertyFilterWidget())->get_controls();
+            foreach (['form_bg_color', 'form_border_color', 'field_normal_border_color', 'multi_trigger_text_color', 'multi_trigger_bg_color', 'multi_trigger_border_color'] as $id) {
+                self::assertSame([$id . '!' => ''], $controls[$id]['condition'] ?? null, $id);
+            }
+            self::assertSame([], array_filter(array_keys($controls), static fn (string $id): bool => str_starts_with($id, 'multi_chip_')), 'la sección de chips no tenía HTML al que aplicarse');
+
+            foreach (['Divi', 'WPBakery'] as $builder) {
+                $css = $this->css($builder, ['form_bg_color' => '#111111', 'multi_trigger_border_color' => '#222222']);
+                self::assertStringContainsString('background-color: #111111;', $css, $builder);
+                self::assertStringContainsString('border-color: #222222;', $css, $builder);
+                self::assertStringNotContainsString('#111111', $this->css($builder, ['form_bg_color' => '']), $builder);
+            }
+        }
+
         public function testBothAdaptersGenerateFieldAndMenuCss(): void
         {
             foreach (['Divi', 'WPBakery'] as $builder) {

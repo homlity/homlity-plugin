@@ -15,21 +15,21 @@ trait PropertyFilterStylesTrait
             'tab' => 'style',
         ]);
 
-        $this->add_control('form_bg_color', [
+        $this->add_control('form_bg_color', $this->legacyFilterControl('form_bg_color', [
             'label' => __('Fondo del formulario', 'homlity-real-estate'),
             'type' => 'color',
             'selectors' => [
                 '{{WRAPPER}} .property-filter-widget .property-listing__filters' => 'background-color: {{VALUE}};',
             ],
-        ]);
+        ]));
 
-        $this->add_control('form_border_color', [
+        $this->add_control('form_border_color', $this->legacyFilterControl('form_border_color', [
             'label' => __('Color de borde', 'homlity-real-estate'),
             'type' => 'color',
             'selectors' => [
                 '{{WRAPPER}} .property-filter-widget .property-listing__filters' => 'border-color: {{VALUE}};',
             ],
-        ]);
+        ]));
 
         $this->add_responsive_control('form_border_radius', [
             'label' => __('Radio de borde', 'homlity-real-estate'),
@@ -218,13 +218,13 @@ trait PropertyFilterStylesTrait
             'type' => 'heading',
         ]);
 
-        $this->add_control('multi_trigger_text_color', [
+        $this->add_control('multi_trigger_text_color', $this->legacyFilterControl('multi_trigger_text_color', [
             'label' => __('Color texto campo', 'homlity-real-estate'),
             'type' => 'color',
             'selectors' => [
                 '{{WRAPPER}} .property-filter-widget .hpf-multi__trigger' => 'color: {{VALUE}};',
             ],
-        ]);
+        ]));
 
         $this->add_control('multi_summary_color', [
             'label' => __('Color texto resumen', 'homlity-real-estate'),
@@ -234,21 +234,21 @@ trait PropertyFilterStylesTrait
             ],
         ]);
 
-        $this->add_control('multi_trigger_bg_color', [
+        $this->add_control('multi_trigger_bg_color', $this->legacyFilterControl('multi_trigger_bg_color', [
             'label' => __('Fondo campo', 'homlity-real-estate'),
             'type' => 'color',
             'selectors' => [
                 '{{WRAPPER}} .property-filter-widget .hpf-multi__trigger' => 'background-color: {{VALUE}};',
             ],
-        ]);
+        ]));
 
-        $this->add_control('multi_trigger_border_color', [
+        $this->add_control('multi_trigger_border_color', $this->legacyFilterControl('multi_trigger_border_color', [
             'label' => __('Borde campo', 'homlity-real-estate'),
             'type' => 'color',
             'selectors' => [
                 '{{WRAPPER}} .property-filter-widget .hpf-multi__trigger' => 'border-color: {{VALUE}};',
             ],
-        ]);
+        ]));
 
         $this->add_control('multi_placeholder_color', [
             'label' => __('Color placeholder', 'homlity-real-estate'),
@@ -322,132 +322,6 @@ trait PropertyFilterStylesTrait
         ]);
 
         $this->registerFilterMenuExtras();
-
-        $this->end_controls_section();
-
-        $this->start_controls_section('style_multiselect_chips', [
-            'label' => __('Chips', 'homlity-real-estate'),
-            'tab' => 'style',
-        ]);
-
-        $this->add_group_control('typography', [
-            'name' => 'multi_chip_typography',
-            'selector' => '{{WRAPPER}} .property-filter-widget .hpf-multi__chip',
-        ]);
-
-        $this->add_control('multi_chip_text_color', [
-            'label' => __('Color texto chip', 'homlity-real-estate'),
-            'type' => 'color',
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip' => 'color: {{VALUE}};',
-            ],
-        ]);
-
-        $this->add_control('multi_chip_bg_color', [
-            'label' => __('Fondo chip', 'homlity-real-estate'),
-            'type' => 'color',
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip' => 'background-color: {{VALUE}};',
-            ],
-        ]);
-
-        $this->add_group_control('border', [
-            'name' => 'multi_chip_border',
-            'selector' => '{{WRAPPER}} .property-filter-widget .hpf-multi__chip',
-        ]);
-
-        $this->add_responsive_control('multi_chip_border_radius', [
-            'label' => __('Radio chip', 'homlity-real-estate'),
-            'type' => 'slider',
-            'size_units' => ['px'],
-            'range' => [
-                'px' => ['min' => 0, 'max' => 30],
-            ],
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip' => 'border-radius: {{SIZE}}{{UNIT}};',
-            ],
-        ]);
-
-        $this->add_responsive_control('multi_chip_padding', [
-            'label' => __('Padding chip', 'homlity-real-estate'),
-            'type' => 'dimensions',
-            'size_units' => ['px', '%', 'em'],
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
-            ],
-        ]);
-
-        $this->add_control('multi_chip_heading_hover', [
-            'label' => __('Hover chip', 'homlity-real-estate'),
-            'type' => 'heading',
-            'separator' => 'before',
-        ]);
-
-        $this->add_control('multi_chip_hover_text_color', [
-            'label' => __('Texto chip hover', 'homlity-real-estate'),
-            'type' => 'color',
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip:hover' => 'color: {{VALUE}};',
-            ],
-        ]);
-
-        $this->add_control('multi_chip_hover_bg_color', [
-            'label' => __('Fondo chip hover', 'homlity-real-estate'),
-            'type' => 'color',
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip:hover' => 'background-color: {{VALUE}};',
-            ],
-        ]);
-
-        $this->add_control('multi_chip_remove_heading', [
-            'label' => __('Botón quitar (×)', 'homlity-real-estate'),
-            'type' => 'heading',
-            'separator' => 'before',
-        ]);
-
-        $this->add_responsive_control('multi_chip_remove_size', [
-            'label' => __('Tamaño icono ×', 'homlity-real-estate'),
-            'type' => 'slider',
-            'size_units' => ['px'],
-            'range' => [
-                'px' => ['min' => 8, 'max' => 30],
-            ],
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip-remove' => 'font-size: {{SIZE}}{{UNIT}};',
-            ],
-        ]);
-
-        $this->add_control('multi_chip_remove_color', [
-            'label' => __('Color icono ×', 'homlity-real-estate'),
-            'type' => 'color',
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip-remove' => 'color: {{VALUE}};',
-            ],
-        ]);
-
-        $this->add_control('multi_chip_remove_hover_color', [
-            'label' => __('Color icono × hover', 'homlity-real-estate'),
-            'type' => 'color',
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip-remove:hover' => 'color: {{VALUE}};',
-            ],
-        ]);
-
-        $this->add_control('multi_chip_remove_bg_color', [
-            'label' => __('Fondo botón ×', 'homlity-real-estate'),
-            'type' => 'color',
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip-remove' => 'background-color: {{VALUE}};',
-            ],
-        ]);
-
-        $this->add_control('multi_chip_remove_hover_bg_color', [
-            'label' => __('Fondo botón × hover', 'homlity-real-estate'),
-            'type' => 'color',
-            'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .hpf-multi__chip-remove:hover' => 'background-color: {{VALUE}};',
-            ],
-        ]);
 
         $this->end_controls_section();
 
@@ -666,6 +540,27 @@ trait PropertyFilterStylesTrait
         $this->registerFilterMobileStyles();
     }
 
+    /**
+     * A control that duplicates another one. It stays registered so the
+     * values sites already saved keep rendering, but the panel only shows it
+     * while it holds a value: once cleared it is gone for good.
+     *
+     * @param array<string,mixed> $control
+     * @return array<string,mixed>
+     */
+    private function legacyFilterControl(string $id, array $control): array
+    {
+        $control['label'] = sprintf(
+            /* translators: %s: control label */
+            __('%s (anterior)', 'homlity-real-estate'),
+            (string) ($control['label'] ?? $id)
+        );
+        $control['description'] = __('Ajuste antiguo que ya cubre otro control de esta sección. Vacíalo para usar el nuevo; después desaparece.', 'homlity-real-estate');
+        $control['condition'] = [$id . '!' => ''];
+
+        return $control;
+    }
+
     private function filterSelector(string $suffix = ''): string
     {
         return '{{WRAPPER}} .property-filter-widget' . ($suffix !== '' ? ' ' . $suffix : '');
@@ -789,7 +684,11 @@ trait PropertyFilterStylesTrait
     private function registerFilterStates(string $kind): void
     {
         if ($kind === 'field') {
-            $this->filterColor('field_normal_border_color', __('Color de borde (normal)', 'homlity-real-estate'), $this->filterFields(), 'border-color');
+            $this->add_control('field_normal_border_color', $this->legacyFilterControl('field_normal_border_color', [
+                'label' => __('Color de borde (normal)', 'homlity-real-estate'),
+                'type' => 'color',
+                'selectors' => [$this->filterFields() => 'border-color: {{VALUE}};'],
+            ]));
         } else {
             $this->filterColor('button_normal_border_color', __('Borde buscar (normal)', 'homlity-real-estate'), $this->filterSelector('.property-listing__btn--primary'), 'border-color');
             $this->filterColor('button_reset_border_color', __('Borde limpiar (normal)', 'homlity-real-estate'), $this->filterSelector('.property-listing__btn--ghost'), 'border-color');

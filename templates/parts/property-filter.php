@@ -8,6 +8,7 @@
  * Expected args: $settings (array)
  */
 
+use Homlity\PluginInmobiliario\Listing\FilterMultipleFields;
 use Homlity\PluginInmobiliario\Listing\FilterPlaceholders;
 use Homlity\PluginInmobiliario\Services\PropertyTaxonomies;
 use Homlity\PluginInmobiliario\Services\LocalityPostType;
@@ -41,6 +42,8 @@ $placeholder = static function (string $key, string $fallback = '') use ($settin
 
     return $custom !== '' ? $custom : $fallback;
 };
+// Whether a field lets the visitor pick several options or just one.
+$multiple = static fn (string $key): bool => FilterMultipleFields::enabled($settings, $key);
 $keywordPlaceholder = $placeholder('keyword_placeholder', __('Buscar', 'homlity-real-estate'));
 $optionsSearchPlaceholder = $placeholder('placeholder_options_search');
 
@@ -193,7 +196,7 @@ $termSelect = static function (string $name, string $taxonomy, string $label, $c
     <?php
 };
 
-$localitySelect = static function ($currentValue, bool $usePlaceholders, bool $selectUsesLabelOption, string $customPlaceholder = ''): void {
+$localitySelect = static function ($currentValue, bool $usePlaceholders, bool $selectUsesLabelOption, string $customPlaceholder = '', bool $multiple = false): void {
     $localities = get_posts([
         'post_type' => LocalityPostType::POST_TYPE,
         'post_status' => 'publish',
@@ -210,7 +213,7 @@ $localitySelect = static function ($currentValue, bool $usePlaceholders, bool $s
         <?php if (!$usePlaceholders): ?>
             <label class="property-listing__filter-label" for="localidades"><?php esc_html_e('Localidad', 'homlity-real-estate'); ?></label>
         <?php endif; ?>
-        <select name="localidades[]" id="localidades" class="property-listing__filter-select property-filter-multiselect" multiple data-placeholder="<?php echo esc_attr($customPlaceholder !== '' ? $customPlaceholder : __('Localidad', 'homlity-real-estate')); ?>">
+        <select name="<?php echo $multiple ? 'localidades[]' : 'localidades'; ?>" id="localidades" class="property-listing__filter-select<?php echo $multiple ? ' property-filter-multiselect' : ''; ?>"<?php if ($multiple): ?> multiple data-placeholder="<?php echo esc_attr($customPlaceholder !== '' ? $customPlaceholder : __('Localidad', 'homlity-real-estate')); ?>"<?php endif; ?>>
             <option value=""><?php echo esc_html($customPlaceholder !== '' ? $customPlaceholder : ($selectUsesLabelOption ? __('Localidad', 'homlity-real-estate') : __('Todas', 'homlity-real-estate'))); ?></option>
             <?php foreach ($localities as $locality):
                 $city = get_term(LocalityPostType::cityId((int) $locality->ID), PropertyTaxonomies::TAXONOMY_CITY);
@@ -265,34 +268,34 @@ $localitySelect = static function ($currentValue, bool $usePlaceholders, bool $s
 
             <?php
             if (!empty($settings['show_category'])) {
-                $termSelect('categoria', PropertyTaxonomies::TAXONOMY_CATEGORY, __('Categoría', 'homlity-real-estate'), $current(['categoria', 'property_category']), false, $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_category'));
+                $termSelect('categoria', PropertyTaxonomies::TAXONOMY_CATEGORY, __('Categoría', 'homlity-real-estate'), $current(['categoria', 'property_category']), $multiple('multiple_category'), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_category'));
             }
             if (!empty($settings['show_operation'])) {
-                $termSelect('gestion', PropertyTaxonomies::TAXONOMY_OPERATION, __('Gestión', 'homlity-real-estate'), $current(['gestion', 'property_operation']), !empty($settings['multiple_operation']), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_operation'));
+                $termSelect('gestion', PropertyTaxonomies::TAXONOMY_OPERATION, __('Gestión', 'homlity-real-estate'), $current(['gestion', 'property_operation']), $multiple('multiple_operation'), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_operation'));
             }
             if (!empty($settings['show_type'])) {
-                $termSelect('tipo', PropertyTaxonomies::TAXONOMY_TYPE, __('Tipo', 'homlity-real-estate'), $current(['tipo', 'property_type']), !empty($settings['multiple_type']), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_type'));
+                $termSelect('tipo', PropertyTaxonomies::TAXONOMY_TYPE, __('Tipo', 'homlity-real-estate'), $current(['tipo', 'property_type']), $multiple('multiple_type'), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_type'));
             }
             if (!empty($settings['show_tag'])) {
-                $termSelect('etiquetas', PropertyTaxonomies::TAXONOMY_TAG, __('Etiqueta', 'homlity-real-estate'), $current(['etiquetas', 'property_tag']), !empty($settings['multiple_tag']), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_tag'));
+                $termSelect('etiquetas', PropertyTaxonomies::TAXONOMY_TAG, __('Etiqueta', 'homlity-real-estate'), $current(['etiquetas', 'property_tag']), $multiple('multiple_tag'), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_tag'));
             }
             if (!empty($settings['show_country'])) {
-                $termSelect('pais', PropertyTaxonomies::TAXONOMY_COUNTRY, __('País', 'homlity-real-estate'), $currentLocation(['pais', 'property_country'], 'country'), false, $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_country'));
+                $termSelect('pais', PropertyTaxonomies::TAXONOMY_COUNTRY, __('País', 'homlity-real-estate'), $currentLocation(['pais', 'property_country'], 'country'), $multiple('multiple_country'), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_country'));
             }
             if (!empty($settings['show_state'])) {
-                $termSelect('departamento', PropertyTaxonomies::TAXONOMY_STATE, __('Departamento', 'homlity-real-estate'), $currentLocation(['departamento', 'property_state'], 'state'), false, $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_state'));
+                $termSelect('departamento', PropertyTaxonomies::TAXONOMY_STATE, __('Departamento', 'homlity-real-estate'), $currentLocation(['departamento', 'property_state'], 'state'), $multiple('multiple_state'), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_state'));
             }
             if (!empty($settings['show_city'])) {
-                $termSelect('ciudad', PropertyTaxonomies::TAXONOMY_CITY, __('Ciudad', 'homlity-real-estate'), $currentLocation(['ciudad', 'property_city'], 'city'), true, $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_city'), $optionsSearchPlaceholder);
+                $termSelect('ciudad', PropertyTaxonomies::TAXONOMY_CITY, __('Ciudad', 'homlity-real-estate'), $currentLocation(['ciudad', 'property_city'], 'city'), $multiple('multiple_city'), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_city'), $optionsSearchPlaceholder);
             }
             if (!empty($settings['show_locality'])) {
-                $localitySelect($current(['localidades', 'property_locality']), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_locality'));
+                $localitySelect($current(['localidades', 'property_locality']), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_locality'), $multiple('multiple_locality'));
             }
             if (!empty($settings['show_neighborhood'])) {
-                $termSelect('barrios', PropertyTaxonomies::TAXONOMY_NEIGHBORHOOD, __('Barrio', 'homlity-real-estate'), $currentLocation(['barrios', 'property_neighborhood'], 'neighborhood'), true, $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_neighborhood'));
+                $termSelect('barrios', PropertyTaxonomies::TAXONOMY_NEIGHBORHOOD, __('Barrio', 'homlity-real-estate'), $currentLocation(['barrios', 'property_neighborhood'], 'neighborhood'), $multiple('multiple_neighborhood'), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_neighborhood'));
             }
             if (!empty($settings['show_nearby'])) {
-                $termSelect('cercanias', PropertyTaxonomies::TAXONOMY_NEARBY, __('Lugar cercano', 'homlity-real-estate'), $current(['cercanias', 'property_nearby']), false, $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_nearby'));
+                $termSelect('cercanias', PropertyTaxonomies::TAXONOMY_NEARBY, __('Lugar cercano', 'homlity-real-estate'), $current(['cercanias', 'property_nearby']), $multiple('multiple_nearby'), $usePlaceholders, $selectUsesLabelOption, $placeholder('placeholder_nearby'));
             }
             ?>
 

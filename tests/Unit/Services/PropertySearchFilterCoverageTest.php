@@ -248,7 +248,7 @@ final class PropertySearchFilterCoverageTest extends TestCase
         $known = array_merge(
             array_keys(self::FILTERS),
             self::LOCALITY_FILTERS,
-            ['query_mode', 'geo_latitude', 'geo_longitude', 'geo_radius_km']
+            ['query_mode', 'geo_latitude', 'geo_longitude', 'geo_radius_km', 'nearby_suggestions', 'nearby_radii_km', 'nearby_notice']
         );
 
         foreach ($matches[1] as $key) {

@@ -48,6 +48,8 @@ $sortOptions = ListingConfig::sortOptions();
 $listActive = $config->showGridView() && $config->defaultView() === 'grid';
 $mapActive  = $config->showMapView() && $config->defaultView() === 'map';
 $params = isset($params) && is_array($params) ? $params : [];
+$suggestion = isset($suggestion) && is_array($suggestion) ? $suggestion : null;
+$primaryTotal = isset($primary_total) ? (int) $primary_total : (int) $query->found_posts;
 $currentPage = max(1, (int) ($query->get('paged') ?: ($params['page'] ?? 1)));
 $currentOrder = sanitize_key((string) ($params['orderby'] ?? $config->orderby()));
 $paramToAttr = static function ($value): string {
@@ -64,6 +66,9 @@ $paramToAttr = static function ($value): string {
      data-view="<?php echo esc_attr($config->defaultView()); ?>"
      data-per-page="<?php echo esc_attr($config->postsPerPage()); ?>"
      data-empty-message="<?php echo esc_attr($config->emptyMessage()); ?>"
+     data-nearby-suggestions="<?php echo esc_attr($config->nearbySuggestions() ? '1' : '0'); ?>"
+     data-nearby-radii-km="<?php echo esc_attr($config->nearbyRadiiKm()); ?>"
+     data-nearby-notice="<?php echo esc_attr($config->nearbyNotice()); ?>"
      data-columns="<?php echo esc_attr($config->columns()); ?>"
      data-map-zoom="<?php echo esc_attr($config->mapZoom()); ?>"
      data-template="bootstrap"
@@ -150,6 +155,9 @@ $paramToAttr = static function ($value): string {
     <div class="container-fluid contenedor-homlity-inmueble px-0">
 
         <!-- ── Search header (filter btn + tabs + count + sort) ─────────── -->
+        <?php if ($suggestion !== null) : ?>
+        <p class="property-listing__suggestion" role="status"><?php echo esc_html($config->nearbyNotice() !== '' ? str_replace(['{lugar}', '{radio}'], [$suggestion['anchor']['label'] ?? __('la zona buscada', 'homlity-real-estate'), (string) ($suggestion['radius_km'] ?? '')], $config->nearbyNotice()) : $suggestion['notice']); ?></p>
+        <?php endif; ?>
         <div class="clearfix mb-3 homlity-search-header">
 
             <div class="float-start d-flex align-items-center flex-wrap gap-2">
@@ -209,8 +217,12 @@ $paramToAttr = static function ($value): string {
                 <?php if ($config->showResultsCount()) : ?>
                 <div class="fst-italic text-muted">
                     <small class="property-listing__count">
-                        <strong class="property-listing__count-number"><?php echo esc_html($query->found_posts); ?></strong>
-                        <?php esc_html_e('inmuebles encontrados', 'homlity-real-estate'); ?>
+                        <strong class="property-listing__count-number"><?php echo esc_html($primaryTotal); ?></strong>
+                        <?php if ($suggestion !== null) : ?>
+                            <?php esc_html_e('inmuebles en la búsqueda ·', 'homlity-real-estate'); ?> <?php echo esc_html(count($suggestion['distances'] ?? [])); ?> <?php esc_html_e('opciones cercanas', 'homlity-real-estate'); ?>
+                        <?php else : ?>
+                            <?php esc_html_e('inmuebles encontrados', 'homlity-real-estate'); ?>
+                        <?php endif; ?>
                     </small>
                 </div>
                 <?php endif; ?>
@@ -257,7 +269,7 @@ $paramToAttr = static function ($value): string {
                                     [
                                         'post_id' => get_the_ID(),
                                         'cont' => $cont++,
-                                        'card_options' => $config->cardOptions(),
+                                        'card_options' => array_merge($config->cardOptions(), ($suggestion !== null && $config->nearbyShowDistance() && isset($suggestion['distances'][get_the_ID()])) ? ['distance_km' => (float) $suggestion['distances'][get_the_ID()]] : []),
                                     ]
                                 );
                             }
@@ -292,7 +304,7 @@ $paramToAttr = static function ($value): string {
 
         <!-- ── Paginación ────────────────────────────────────────────────── -->
         <?php
-        if ($config->showPagination()) {
+        if ($config->showPagination() && $suggestion === null) {
             TemplateService::includeComponent('property-pagination.php', [
                 'current_page' => $currentPage,
                 'total_pages'  => (int) $query->max_num_pages,

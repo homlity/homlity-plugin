@@ -609,7 +609,37 @@ if (!function_exists('metadata_exists')) {
 if (!function_exists('get_objects_in_term')) {
     function get_objects_in_term(int $termId, string $taxonomy): array
     {
-        return [];
+        $ids = [];
+        foreach (WpStubs::$objectTerms as $objectId => $taxonomies) {
+            if (in_array($termId, $taxonomies[$taxonomy] ?? [], true)) {
+                $ids[] = (int) $objectId;
+            }
+        }
+
+        return $ids;
+    }
+}
+
+if (!function_exists('wp_remove_object_terms')) {
+    /** @param int|array<int,int> $terms */
+    function wp_remove_object_terms(int $objectId, $terms, string $taxonomy): bool
+    {
+        $remove = array_map('intval', (array) $terms);
+        WpStubs::$objectTerms[$objectId][$taxonomy] = array_values(array_diff(WpStubs::$objectTerms[$objectId][$taxonomy] ?? [], $remove));
+
+        return true;
+    }
+}
+
+if (!function_exists('wp_delete_term')) {
+    function wp_delete_term(int $termId, string $taxonomy): bool
+    {
+        if (!isset(WpStubs::$terms[$taxonomy][$termId])) {
+            return false;
+        }
+        unset(WpStubs::$terms[$taxonomy][$termId]);
+
+        return true;
     }
 }
 
@@ -866,6 +896,9 @@ if (!function_exists('wp_update_term')) {
         $data = apply_filters('wp_update_term_data', $data, $termId, $taxonomy, $args);
         $term->name = $data['name'];
         $term->slug = $data['slug'];
+        if (array_key_exists('parent', $args)) {
+            $term->parent = (int) $args['parent'];
+        }
 
         return ['term_id' => $termId, 'term_taxonomy_id' => $termId];
     }

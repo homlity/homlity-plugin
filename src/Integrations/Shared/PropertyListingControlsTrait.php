@@ -120,6 +120,27 @@ trait PropertyListingControlsTrait
             'default' => 12,
         ]);
 
+        $this->add_control('nearby_suggestions', [
+            'label' => __('Sugerir inmuebles cercanos cuando no hay resultados', 'homlity-real-estate'),
+            'type' => 'switcher',
+            'default' => 'yes',
+        ]);
+        $this->add_control('nearby_radii_km', [
+            'label' => __('Radios de sugerencia (km)', 'homlity-real-estate'),
+            'type' => 'text',
+            'default' => '1,2,5,10,20',
+        ]);
+        $this->add_control('nearby_notice', [
+            'label' => __('Aviso de sugerencias', 'homlity-real-estate'),
+            'type' => 'text',
+            'default' => __('No encontramos inmuebles en {lugar}. Te mostramos opciones cercanas.', 'homlity-real-estate'),
+        ]);
+        $this->add_control('nearby_show_distance', [
+            'label' => __('Mostrar distancia en la tarjeta', 'homlity-real-estate'),
+            'type' => 'switcher',
+            'default' => 'yes',
+        ]);
+
         $this->add_control('default_orderby', [
             'label'   => __('Orden por defecto', 'homlity-real-estate'),
             'type'    => 'select',

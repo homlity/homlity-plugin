@@ -4,6 +4,7 @@ namespace Homlity\PluginInmobiliario\Integrations\WPBakery\Widgets;
 
 use Homlity\PluginInmobiliario\Integrations\WPBakery\Compatibility\Controls_Manager;
 use Homlity\PluginInmobiliario\Integrations\WPBakery\Compatibility\Widget_Base;
+use Homlity\PluginInmobiliario\Listing\FilterMultipleFields;
 use Homlity\PluginInmobiliario\Listing\FilterPlaceholders;
 use Homlity\PluginInmobiliario\Services\TemplateService;
 
@@ -127,6 +128,15 @@ class PropertyFilterWidget extends Widget_Base
             'default' => 'yes',
             'condition' => ['show_tag' => 'yes'],
         ]);
+
+        foreach (FilterMultipleFields::definitions() as $key => $field) {
+            $this->add_control($key, [
+                'label' => $field['label'],
+                'type' => Controls_Manager::SWITCHER,
+                'default' => '',
+                'condition' => [$field['toggle'] => 'yes'],
+            ]);
+        }
 
         $this->end_controls_section();
 

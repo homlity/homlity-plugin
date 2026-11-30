@@ -11,6 +11,7 @@ use Homlity\PluginInmobiliario\Core\Contracts\ServiceInterface;
 use Homlity\PluginInmobiliario\Listing\ListingConfig;
 use Homlity\PluginInmobiliario\Listing\ListingRenderer;
 use Homlity\PluginInmobiliario\Search\PropertyIndexQuery;
+use Homlity\PluginInmobiliario\Search\NearbySuggestionService;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -63,6 +64,10 @@ class PropertyAjaxService implements ServiceInterface
             'geo_latitude'     => sanitize_text_field(wp_unslash($_POST['geo_latitude'] ?? '')),
             'geo_longitude'    => sanitize_text_field(wp_unslash($_POST['geo_longitude'] ?? '')),
             'geo_radius_km'    => (float) ($_POST['geo_radius_km'] ?? 0),
+            'nearby_suggestions' => !array_key_exists('nearby_suggestions', $_POST) || !empty($_POST['nearby_suggestions']),
+            'nearby_radii_km' => sanitize_text_field(wp_unslash($_POST['nearby_radii_km'] ?? '1,2,5,10,20')),
+            'nearby_notice' => sanitize_text_field(wp_unslash($_POST['nearby_notice'] ?? '')),
+            'nearby_show_distance' => !array_key_exists('nearby_show_distance', $_POST) || !empty($_POST['nearby_show_distance']),
             'template'         => sanitize_key($_POST['template']   ?? 'default'),
             'card_media_mode'  => sanitize_key($_POST['card_media_mode'] ?? 'single'),
             'card_visual_preset' => sanitize_key($_POST['card_visual_preset'] ?? 'default'),
@@ -144,17 +149,33 @@ class PropertyAjaxService implements ServiceInterface
             'geo_latitude'     => $config->geoLatitude(),
             'geo_longitude'    => $config->geoLongitude(),
             'geo_radius_km'    => $config->geoRadiusKm(),
+            'nearby_suggestions' => $config->nearbySuggestions(),
+            'nearby_radii_km' => $config->nearbyRadiiKm(),
+            'nearby_notice' => $config->nearbyNotice(),
         ];
 
         $args    = $this->search->buildQueryArgs($filterParams);
         $query   = new \WP_Query($args);
         $renderer = new ListingRenderer();
+        $total = (int) $query->found_posts;
+        $suggestion = (new NearbySuggestionService($this->search))->suggest($filterParams, $query);
+        if ($suggestion !== null) {
+            $query = $suggestion['query'];
+        }
         $response = [
-            'html'     => $renderer->renderCards($query, $config),
-            'total'    => (int) $query->found_posts,
-            'pages'    => (int) $query->max_num_pages,
+            'html'     => $renderer->renderCards($query, $config, $suggestion),
+            'total'    => $total,
+            'pages'    => $suggestion !== null ? 0 : (int) $query->max_num_pages,
             'map_data' => $this->search->getMapData($query),
         ];
+        if ($suggestion !== null) {
+            $response['suggestion'] = [
+                'level' => $suggestion['level'],
+                'notice' => $suggestion['notice'],
+                'radius_km' => $suggestion['radius_km'],
+                'distances' => $suggestion['distances'],
+            ];
+        }
         if (PropertyIndexQuery::shouldCompare($query)) {
             $comparison = PropertyIndexQuery::reportForQuery($query);
             if ($comparison === null) {

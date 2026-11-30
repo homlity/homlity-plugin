@@ -61,6 +61,9 @@
         this.locality         = el.dataset.locality || '';
         this.neighborhood     = el.dataset.neighborhood || '';
         this.nearby           = el.dataset.nearby || '';
+        this.nearbySuggestions = el.dataset.nearbySuggestions || '1';
+        this.nearbyRadiiKm    = el.dataset.nearbyRadiiKm || '1,2,5,10,20';
+        this.nearbyNotice     = el.dataset.nearbyNotice || '';
         this.cardMediaMode    = el.dataset.cardMediaMode || 'single';
         this.cardVisualPreset = el.dataset.cardVisualPreset || 'default';
         this.cardHoverEffect  = el.dataset.cardHoverEffect || 'lift';
@@ -363,6 +366,9 @@
             locality:          this.locality,
             neighborhood:      this.neighborhood,
             nearby:            this.nearby,
+            nearby_suggestions: this.nearbySuggestions,
+            nearby_radii_km:   this.nearbyRadiiKm,
+            nearby_notice:     this.nearbyNotice,
             card_media_mode:   this.cardMediaMode,
             card_visual_preset: this.cardVisualPreset,
             card_hover_effect: this.cardHoverEffect,
@@ -430,9 +436,23 @@
                     self.countEl.textContent = d.total;
                 }
 
+                var notice = self.el.querySelector('.property-listing__suggestion');
+                if (d.suggestion) {
+                    if (!notice) {
+                        notice = document.createElement('p');
+                        notice.className = 'property-listing__suggestion';
+                        notice.setAttribute('role', 'status');
+                        self.el.insertBefore(notice, self.el.firstChild);
+                    }
+                    notice.textContent = d.suggestion.notice || '';
+                    notice.hidden = false;
+                } else if (notice) {
+                    notice.hidden = true;
+                }
+
                 self.mapData = d.map_data || [];
                 self._updateMap(self.mapData);
-                self._updatePagination(d.pages);
+                self._updatePagination(d.suggestion ? 0 : d.pages);
                 self._syncBrowserUrl(orderby);
             })
             .catch(function (error) {

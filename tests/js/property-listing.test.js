@@ -35,6 +35,22 @@ test('AJAX empty results use configured text safely and retain legacy tag data',
     expect(win.document.querySelector('seguros')).toBeNull();
     expect(win.fetch.mock.calls[0][1].body).toContain('preset_tag=7');
 });
+test('pinta el aviso y oculta la paginación cuando llegan sugerencias', async () => {
+    const win = setup();
+    const pagination = win.document.createElement('nav');
+    pagination.className = 'property-listing__pagination';
+    win.document.querySelector('.property-listing').appendChild(pagination);
+    win.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: true, data: {
+        html: '<article class="property-card"></article>', total: 0, pages: 0, map_data: [],
+        suggestion: { notice: 'Opciones cercanas' }
+    } }) });
+    win.eval(script);
+    win.document.dispatchEvent(new win.Event('DOMContentLoaded'));
+    win.document.querySelector('select').dispatchEvent(new win.Event('change'));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(win.document.querySelector('.property-listing__suggestion').textContent).toBe('Opciones cercanas');
+    expect(win.document.querySelector('.property-listing__pagination').hidden).toBe(true);
+});
 test('actual map size changes invalidate the Leaflet map', () => {
     const win = setup('map');
     let onResize;

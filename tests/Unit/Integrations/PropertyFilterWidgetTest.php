@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Homlity\PluginInmobiliario\Tests\Unit\Integrations;
 
+use Homlity\PluginInmobiliario\Listing\FilterMultipleFields;
 use Homlity\PluginInmobiliario\Listing\FilterPlaceholders;
+use Homlity\PluginInmobiliario\Services\PropertyTaxonomies;
 use Homlity\PluginInmobiliario\Services\TemplateService;
 use Homlity\PluginInmobiliario\Tests\Support\TestCase;
+use Homlity\PluginInmobiliario\Tests\Support\WpStubs;
 
 final class PropertyFilterWidgetTest extends TestCase
 {
@@ -109,6 +112,75 @@ final class PropertyFilterWidgetTest extends TestCase
             self::assertStringContainsString('aria-label="Área máxima (m²)"', $html);
         }
         self::assertStringNotContainsString('<label', $this->render($this->keywordOnlySettings(['field_label_mode' => 'placeholder'])));
+    }
+
+    /**
+     * Ciudad, barrio y el resto de campos de términos eligen una sola opción
+     * hasta que el editor activa la selección múltiple de ese campo.
+     */
+    public function testLosCamposDeTerminosEligenUnaSolaOpcionPorDefecto(): void
+    {
+        WpStubs::setTerm(45, PropertyTaxonomies::TAXONOMY_CITY, 'bogota', 'Bogotá');
+        WpStubs::setTerm(60, PropertyTaxonomies::TAXONOMY_NEIGHBORHOOD, 'chapinero', 'Chapinero');
+        WpStubs::setTerm(70, PropertyTaxonomies::TAXONOMY_STATE, 'cundinamarca', 'Cundinamarca');
+
+        $html = $this->render($this->keywordOnlySettings(['show_city' => 'yes', 'show_neighborhood' => 'yes', 'show_state' => 'yes']));
+
+        foreach (['ciudad', 'barrios', 'departamento'] as $name) {
+            self::assertMatchesRegularExpression('/<select\s+name="' . $name . '"/', $html, $name);
+            self::assertStringNotContainsString('name="' . $name . '[]"', $html, $name);
+        }
+        self::assertStringNotContainsString(' multiple ', $html);
+    }
+
+    public function testCadaCampoPuedeActivarLaSeleccionMultiple(): void
+    {
+        WpStubs::setTerm(45, PropertyTaxonomies::TAXONOMY_CITY, 'bogota', 'Bogotá');
+        WpStubs::setTerm(60, PropertyTaxonomies::TAXONOMY_NEIGHBORHOOD, 'chapinero', 'Chapinero');
+        WpStubs::setTerm(80, PropertyTaxonomies::TAXONOMY_OPERATION, 'venta', 'Venta');
+
+        $html = $this->render($this->keywordOnlySettings([
+            'show_city' => 'yes',
+            'show_neighborhood' => 'yes',
+            'show_operation' => 'yes',
+            'multiple_city' => 'yes',
+            'multiple_neighborhood' => '',
+            'multiple_operation' => 'yes',
+        ]));
+
+        self::assertMatchesRegularExpression('/<select\s+name="ciudad\[\]"/', $html);
+        self::assertMatchesRegularExpression('/<select\s+name="gestion\[\]"/', $html, 'el interruptor que ya existía sigue funcionando');
+        self::assertMatchesRegularExpression('/<select\s+name="barrios"/', $html, 'cada campo es independiente');
+    }
+
+    public function testLaLocalidadTambienEligeUnaOVarias(): void
+    {
+        $localidad = (object) ['ID' => 5, 'post_name' => 'usaquen', 'post_title' => 'Usaquén'];
+
+        WpStubs::$posts = [[$localidad]];
+        $una = $this->render($this->keywordOnlySettings(['show_locality' => 'yes']));
+        self::assertStringContainsString('name="localidades" id="localidades"', $una);
+        self::assertStringNotContainsString('multiple', $una);
+
+        WpStubs::$posts = [[$localidad]];
+        $varias = $this->render($this->keywordOnlySettings(['show_locality' => 'yes', 'multiple_locality' => 'yes']));
+        self::assertStringContainsString('name="localidades[]" id="localidades"', $varias);
+        self::assertStringContainsString(' multiple data-placeholder="Localidad"', $varias);
+    }
+
+    public function testLosTresConstructoresExponenLaSeleccionMultiple(): void
+    {
+        foreach (['Elementor', 'Divi', 'WPBakery'] as $integration) {
+            $source = (string) file_get_contents(sprintf('%ssrc/Integrations/%s/Widgets/PropertyFilterWidget.php', HOMLITY_PLUGIN_PATH, $integration));
+            self::assertStringContainsString('FilterMultipleFields::definitions()', $source, $integration);
+        }
+
+        $toggles = array_column(FilterMultipleFields::definitions(), 'toggle');
+        foreach (['show_category', 'show_country', 'show_state', 'show_city', 'show_locality', 'show_neighborhood', 'show_nearby'] as $toggle) {
+            self::assertContains($toggle, $toggles, $toggle);
+        }
+        self::assertTrue(FilterMultipleFields::enabled(['multiple_city' => 'on'], 'multiple_city'), 'Divi guarda los interruptores como on/off');
+        self::assertFalse(FilterMultipleFields::enabled(['multiple_city' => 'off'], 'multiple_city'));
     }
 
     /** @param array<string,mixed> $settings */

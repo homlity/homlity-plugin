@@ -9,6 +9,7 @@
  *   $query   (WP_Query)           – pre-built query
  *   $search  (PropertySearchService)
  *   $params  (array)              – base query params
+ *   $suggestion (array|null)      – nearby suggestion context
  */
 
 use Homlity\PluginInmobiliario\Listing\ListingConfig;
@@ -23,6 +24,8 @@ if (!defined('ABSPATH')) {
 /** @var ListingConfig $config */
 $uniqueId = 'hpl-' . substr(md5(uniqid('', true)), 0, 8);
 $params = isset($params) && is_array($params) ? $params : [];
+$suggestion = isset($suggestion) && is_array($suggestion) ? $suggestion : null;
+$primaryTotal = isset($primary_total) ? (int) $primary_total : (int) $query->found_posts;
 $currentPage = max(1, (int) ($query->get('paged') ?: ($params['page'] ?? 1)));
 $currentOrder = sanitize_key((string) ($params['orderby'] ?? $config->orderby()));
 $paramToAttr = static function ($value): string {
@@ -51,6 +54,9 @@ $sortOptions = ListingConfig::sortOptions();
      data-view="<?php echo esc_attr($config->defaultView()); ?>"
      data-per-page="<?php echo esc_attr($config->postsPerPage()); ?>"
      data-empty-message="<?php echo esc_attr($config->emptyMessage()); ?>"
+     data-nearby-suggestions="<?php echo esc_attr($config->nearbySuggestions() ? '1' : '0'); ?>"
+     data-nearby-radii-km="<?php echo esc_attr($config->nearbyRadiiKm()); ?>"
+     data-nearby-notice="<?php echo esc_attr($config->nearbyNotice()); ?>"
      data-columns="<?php echo esc_attr($config->columns()); ?>"
      data-map-zoom="<?php echo esc_attr($config->mapZoom()); ?>"
      data-template="<?php echo esc_attr($config->template()); ?>"
@@ -131,11 +137,18 @@ $sortOptions = ListingConfig::sortOptions();
      data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
      data-map-data="<?php echo esc_attr(wp_json_encode($mapData)); ?>">
 
+    <?php if ($suggestion !== null) : ?>
+    <p class="property-listing__suggestion" role="status"><?php echo esc_html($config->nearbyNotice() !== '' ? str_replace(['{lugar}', '{radio}'], [$suggestion['anchor']['label'] ?? __('la zona buscada', 'homlity-real-estate'), (string) ($suggestion['radius_km'] ?? '')], $config->nearbyNotice()) : $suggestion['notice']); ?></p>
+    <?php endif; ?>
     <div class="property-listing__toolbar">
         <?php if ($config->showResultsCount()) : ?>
         <p class="property-listing__count">
-            <strong class="property-listing__count-number"><?php echo esc_html($query->found_posts); ?></strong>
-            <?php esc_html_e('inmuebles encontrados', 'homlity-real-estate'); ?>
+            <strong class="property-listing__count-number"><?php echo esc_html($primaryTotal); ?></strong>
+            <?php if ($suggestion !== null) : ?>
+                <?php esc_html_e('inmuebles en la búsqueda ·', 'homlity-real-estate'); ?> <?php echo esc_html(count($suggestion['distances'] ?? [])); ?> <?php esc_html_e('opciones cercanas', 'homlity-real-estate'); ?>
+            <?php else : ?>
+                <?php esc_html_e('inmuebles encontrados', 'homlity-real-estate'); ?>
+            <?php endif; ?>
         </p>
         <?php endif; ?>
         <div class="property-listing__toolbar-right">
@@ -199,7 +212,7 @@ $sortOptions = ListingConfig::sortOptions();
                         'property-card.php',
                         [
                             'post_id' => get_the_ID(),
-                            'card_options' => $config->cardOptions(),
+                            'card_options' => array_merge($config->cardOptions(), ($suggestion !== null && $config->nearbyShowDistance() && isset($suggestion['distances'][get_the_ID()])) ? ['distance_km' => (float) $suggestion['distances'][get_the_ID()]] : []),
                         ]
                     );
                 }
@@ -221,7 +234,7 @@ $sortOptions = ListingConfig::sortOptions();
     </div>
 
     <?php
-    if ($config->showPagination()) {
+    if ($config->showPagination() && $suggestion === null) {
         TemplateService::includeComponent('property-pagination.php', [
             'current_page' => $currentPage,
             'total_pages'  => (int) $query->max_num_pages,

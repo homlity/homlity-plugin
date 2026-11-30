@@ -550,3 +550,7 @@ anteriores.
 [No publicado]: https://github.com/homlity/homlity-plugin/compare/v2.8.0...HEAD
 [2.8.0]: https://github.com/homlity/homlity-plugin/releases/tag/v2.8.0
 [2.7.10]: https://github.com/homlity/homlity-plugin/releases/tag/v2.7.10
+## [Unreleased]
+
+- Añadidas sugerencias de inmuebles cercanos para búsquedas sin resultados, con
+  radios configurables, aviso accesible, distancia por tarjeta e integración AJAX.

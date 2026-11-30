@@ -1545,3 +1545,23 @@
 .property-listing--bootstrap .property-listing__grid > .mb-3 {
     margin-bottom: var(--hpl-bootstrap-column-margin, 1rem) !important;
 }
+.property-listing__suggestion {
+    margin: 0 0 1rem;
+    padding: .75rem 1rem;
+    color: var(--hpl-nearby-notice-color, inherit);
+    background: var(--hpl-nearby-notice-background, #f3f7fb);
+    border: 1px solid var(--hpl-nearby-notice-border, #d7e3ef);
+    border-radius: .35rem;
+}
+
+.property-card__distance {
+    position: absolute;
+    z-index: 2;
+    top: .5rem;
+    left: .5rem;
+    padding: .2rem .45rem;
+    color: #fff;
+    background: rgba(0, 0, 0, .68);
+    border-radius: .25rem;
+    font-size: .78rem;
+}

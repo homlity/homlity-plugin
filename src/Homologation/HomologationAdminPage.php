@@ -26,6 +26,10 @@ class HomologationAdminPage implements ServiceInterface
     {
         add_action('homlity_plugin_register_integration_submenus', [$this, 'registerSubmenu']);
         add_action('admin_post_homlity_homologation_add', [$this, 'handleAddMapping']);
+        add_action('admin_post_homlity_homologation_merge', [$this, 'handleMerge']);
+        if (defined('WP_CLI') && WP_CLI && class_exists('\\WP_CLI')) {
+            \WP_CLI::add_command('homlity homologation', HomologationCliCommand::class);
+        }
         add_action('admin_enqueue_scripts', [$this, 'enqueueAdminScript']);
     }
 
@@ -111,6 +115,10 @@ class HomologationAdminPage implements ServiceInterface
 
             <hr style="margin:24px 0;">
 
+            <?php $this->renderDuplicates(); ?>
+
+            <hr style="margin:24px 0;">
+
             <?php $this->renderFilters($entityFilter, $sourceFilter, $sources, $adminUrl); ?>
 
             <?php $this->renderTable($mappings, $total, $totalPages, $currentPage, $entityFilter, $sourceFilter, $adminUrl); ?>
@@ -150,7 +158,116 @@ class HomologationAdminPage implements ServiceInterface
         exit;
     }
 
+    /**
+     * POST handler: folds every other term of a duplicate group into the one
+     * the administrator chose to keep.
+     */
+    public function handleMerge(): void
+    {
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('Acceso denegado.', 'homlity-real-estate'));
+        }
+
+        check_admin_referer('homlity_merge_terms');
+
+        $entityType = isset($_POST['entity_type']) ? sanitize_key(wp_unslash($_POST['entity_type'])) : '';
+        $taxonomy   = EntityType::taxonomy($entityType);
+        $keep       = isset($_POST['keep']) ? absint(wp_unslash($_POST['keep'])) : 0;
+        $others     = isset($_POST['terms']) ? array_map('absint', (array) wp_unslash($_POST['terms'])) : [];
+        $redirect   = add_query_arg(['page' => 'homlity-homologation', 'dup_entity' => $entityType], admin_url('admin.php'));
+
+        if ($taxonomy === null || $keep <= 0) {
+            wp_safe_redirect(add_query_arg('homlity_merge_error', '1', $redirect));
+            exit;
+        }
+
+        $posts = 0;
+        $merged = 0;
+        foreach (array_diff(array_filter($others), [$keep]) as $fromId) {
+            $result = $this->service->mergeTerms($taxonomy, $fromId, $keep);
+            if (is_wp_error($result)) {
+                continue;
+            }
+            $posts += $result['posts'];
+            $merged++;
+        }
+
+        wp_safe_redirect(add_query_arg(['homlity_merged' => $merged, 'homlity_merged_posts' => $posts], $redirect));
+        exit;
+    }
+
     // ─── Private render helpers ───────────────────────────────────────────────
+
+    private function renderDuplicates(): void
+    {
+        $entityType = isset($_GET['dup_entity']) ? sanitize_key(wp_unslash($_GET['dup_entity'])) : EntityType::CITY;
+        $taxonomy   = EntityType::taxonomy($entityType);
+        if ($taxonomy === null) {
+            $entityType = EntityType::CITY;
+            $taxonomy   = (string) EntityType::taxonomy($entityType);
+        }
+        $groups = $this->service->duplicateGroups($taxonomy);
+        ?>
+        <h2 style="font-size:14px;font-weight:600;margin-bottom:6px;"><?php echo esc_html__('Términos duplicados', 'homlity-real-estate') ?></h2>
+        <p style="max-width:780px;margin-top:0;color:#646970;">
+            <?php echo esc_html__('Términos que solo se diferencian en tildes o mayúsculas (por ejemplo "Bogotá" y "Bogota"). Al fusionar, los inmuebles, los mapeos de los CRM, los barrios y la ubicación base pasan al término que elijas conservar, y los demás se borran. No se puede deshacer.', 'homlity-real-estate') ?>
+        </p>
+        <?php if (isset($_GET['homlity_merged'])): ?>
+            <div class="notice notice-success is-dismissible"><p><?php
+                echo esc_html(sprintf(
+                    /* translators: 1: merged terms, 2: moved properties */
+                    __('Fusionados %1$d términos; %2$d inmuebles reasignados.', 'homlity-real-estate'),
+                    absint(wp_unslash($_GET['homlity_merged'])),
+                    absint(wp_unslash($_GET['homlity_merged_posts'] ?? 0))
+                ));
+            ?></p></div>
+        <?php endif; ?>
+        <?php if (isset($_GET['homlity_merge_error'])): ?>
+            <div class="notice notice-error is-dismissible"><p><?php echo esc_html__('No se pudo fusionar: datos incompletos.', 'homlity-real-estate') ?></p></div>
+        <?php endif; ?>
+
+        <form method="get" style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+            <input type="hidden" name="page" value="homlity-homologation">
+            <select name="dup_entity">
+                <?php foreach (EntityType::TAXONOMY_MAP as $type => $tax): ?>
+                    <option value="<?php echo esc_attr($type) ?>" <?php selected($type, $entityType) ?>><?php echo esc_html(EntityType::label($type)) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="button"><?php echo esc_html__('Buscar duplicados', 'homlity-real-estate') ?></button>
+        </form>
+
+        <?php if (!$groups): ?>
+            <p><?php echo esc_html__('No hay duplicados en esta taxonomía.', 'homlity-real-estate') ?></p>
+            <?php return; ?>
+        <?php endif; ?>
+
+        <?php foreach ($groups as $index => $group): ?>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')) ?>" style="background:#fff;border:1px solid #c3c4c7;border-radius:4px;padding:12px 16px;margin-bottom:10px;max-width:780px;">
+                <input type="hidden" name="action" value="homlity_homologation_merge">
+                <input type="hidden" name="entity_type" value="<?php echo esc_attr($entityType) ?>">
+                <?php wp_nonce_field('homlity_merge_terms'); ?>
+                <?php foreach ($group as $position => $term): ?>
+                    <input type="hidden" name="terms[]" value="<?php echo esc_attr((string) $term->term_id) ?>">
+                    <label style="display:block;margin:4px 0;">
+                        <input type="radio" name="keep" value="<?php echo esc_attr((string) $term->term_id) ?>" <?php checked($position, 0) ?>>
+                        <strong><?php echo esc_html($term->name) ?></strong>
+                        <code><?php echo esc_html($term->slug) ?></code>
+                        <span style="color:#646970;"><?php echo esc_html(sprintf(
+                            /* translators: 1: term id, 2: property count */
+                            __('ID %1$d · %2$d inmuebles', 'homlity-real-estate'),
+                            $term->term_id,
+                            (int) ($term->count ?? 0)
+                        )) ?></span>
+                    </label>
+                <?php endforeach; ?>
+                <button type="submit" class="button button-primary" style="margin-top:6px;"
+                    onclick="return confirm('<?php echo esc_js(__('¿Fusionar estos términos en el seleccionado? No se puede deshacer.', 'homlity-real-estate')) ?>');">
+                    <?php echo esc_html__('Conservar el marcado y fusionar', 'homlity-real-estate') ?>
+                </button>
+            </form>
+        <?php endforeach; ?>
+        <?php
+    }
 
     private function renderStatsCards(array $stats): void
     {

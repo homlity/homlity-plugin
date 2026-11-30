@@ -163,6 +163,91 @@ final class HomologationServiceTest extends TestCase
         self::assertSame(77, $this->resolver('wasi', 'wasi-105', 'Medellín'));
     }
 
+    /**
+     * El caso real de "Bogotá" duplicado en el buscador: el seeder deja
+     * "Bogotá" en la raíz y el CRM manda "Bogota" con su departamento. Antes
+     * la restricción de padre no la encontraba y se creaba `bogota-2`.
+     */
+    public function testUnaCiudadSinPadreSeAdoptaAunqueElCrmLaEscribaSinTilde(): void
+    {
+        $sembrada = WpStubs::setTerm(45, self::CIUDAD, 'bogota', 'Bogotá');
+
+        $termId = $this->resolver('wasi', 'cundinamarca-bogota', 'Bogota', 501);
+
+        self::assertSame($sembrada->term_id, $termId);
+        self::assertSame(['Bogotá'], $this->terminos(self::CIUDAD));
+        self::assertSame(501, WpStubs::$terms[self::CIUDAD][45]->parent, 'la adopción la ancla a su departamento');
+    }
+
+    /** Una vez anclada, una homónima de otro departamento sigue siendo otra ciudad. */
+    public function testTrasAdoptarseUnaHomonimaDeOtroPadreTieneSuPropioTermino(): void
+    {
+        WpStubs::setTerm(45, self::CIUDAD, 'barbosa', 'Barbosa');
+
+        $antioquia = $this->resolver('wasi', 'antioquia-barbosa', 'Barbosa', 501);
+        $santander = $this->resolver('wasi', 'santander-barbosa', 'Barbosa', 502);
+
+        self::assertSame(45, $antioquia);
+        self::assertNotSame($antioquia, $santander);
+        self::assertCount(2, $this->terminos(self::CIUDAD));
+    }
+
+    public function testBajoElMismoPadreLaTildeNoCreaOtroTermino(): void
+    {
+        WpStubs::$terms[self::CIUDAD][45] = new \WP_Term(45, self::CIUDAD, 'bogota', 'Bogotá', 501);
+
+        self::assertSame(45, $this->resolver('wasi', 'x-bogota', 'Bogota', 501));
+        self::assertCount(1, $this->terminos(self::CIUDAD));
+    }
+
+    // ── Duplicados existentes ────────────────────────────────────────────────
+
+    public function testLosDuplicadosSeAgrupanIgnorandoTildesYMayusculas(): void
+    {
+        WpStubs::setTerm(45, self::CIUDAD, 'bogota', 'Bogotá');
+        WpStubs::setTerm(46, self::CIUDAD, 'bogota-2', 'Bogota');
+        WpStubs::setTerm(47, self::CIUDAD, 'cali', 'Cali');
+
+        $grupos = $this->service->duplicateGroups(self::CIUDAD);
+
+        self::assertCount(1, $grupos);
+        self::assertSame([45, 46], array_map(static fn(\WP_Term $t): int => $t->term_id, $grupos[0]));
+    }
+
+    public function testFusionarPasaInmueblesMapeosBarriosYUbicacionBase(): void
+    {
+        $barrios = PropertyTaxonomies::TAXONOMY_NEIGHBORHOOD;
+        WpStubs::$registeredTaxonomies[] = $barrios;
+        WpStubs::setTerm(45, self::CIUDAD, 'bogota', 'Bogotá');
+        WpStubs::setTerm(46, self::CIUDAD, 'bogota-2', 'Bogota');
+        WpStubs::$terms[$barrios][90] = new \WP_Term(90, $barrios, 'chapinero', 'Chapinero', 46);
+        update_term_meta(90, '_parent_city', 46);
+        wp_set_object_terms(10, [46], self::CIUDAD);
+        $this->service->register(EntityType::CITY, 'wasi', 'cundinamarca-bogota', 'Bogota', 46);
+        update_option(HOMLITY_PLUGIN_SETTINGS_OPTION, ['default_city' => 46]);
+
+        $resultado = $this->service->mergeTerms(self::CIUDAD, 46, 45);
+
+        self::assertIsArray($resultado);
+        self::assertSame(1, $resultado['posts']);
+        self::assertSame(1, $resultado['mappings']);
+        self::assertSame([45], WpStubs::$objectTerms[10][self::CIUDAD]);
+        self::assertSame(45, $this->service->resolveToCanonical(EntityType::CITY, 'wasi', 'cundinamarca-bogota'));
+        self::assertSame(45, WpStubs::$terms[$barrios][90]->parent);
+        self::assertSame(45, WpStubs::$termMeta[90]['_parent_city']);
+        self::assertSame(45, get_option(HOMLITY_PLUGIN_SETTINGS_OPTION)['default_city']);
+        self::assertSame(['Bogotá'], $this->terminos(self::CIUDAD));
+    }
+
+    public function testNoSeFusionaUnTerminoConsigoMismoNiConUnoInexistente(): void
+    {
+        WpStubs::setTerm(45, self::CIUDAD, 'bogota', 'Bogotá');
+
+        self::assertInstanceOf(\WP_Error::class, $this->service->mergeTerms(self::CIUDAD, 45, 45));
+        self::assertInstanceOf(\WP_Error::class, $this->service->mergeTerms(self::CIUDAD, 99, 45));
+        self::assertCount(1, $this->terminos(self::CIUDAD));
+    }
+
     // ── Mapeos obsoletos ─────────────────────────────────────────────────────
 
     /**
