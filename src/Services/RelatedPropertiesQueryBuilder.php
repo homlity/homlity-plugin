@@ -105,6 +105,144 @@ class RelatedPropertiesQueryBuilder
         return $this->runFallback($base, $propertyId, $fallback);
     }
 
+    /**
+     * Cuántos candidatos se puntúan como máximo. Con "al menos una
+     * coincidencia" sobre país u operación casi todo el catálogo coincide;
+     * se puntúan los más recientes de ese conjunto.
+     */
+    public const RANK_POOL = 200;
+
+    /**
+     * Peso de compartir término en cada taxonomía. El país casi siempre es el
+     * mismo para todo el catálogo, así que no aporta relevancia.
+     */
+    private const RANK_WEIGHTS = [
+        PropertyTaxonomies::TAXONOMY_NEIGHBORHOOD => 6.0,
+        PropertyTaxonomies::TAXONOMY_CITY         => 4.0,
+        PropertyTaxonomies::TAXONOMY_TYPE         => 4.0,
+        PropertyTaxonomies::TAXONOMY_OPERATION    => 4.0,
+        PropertyTaxonomies::TAXONOMY_TAG          => 2.0, // por etiqueta compartida, máx. 3
+        PropertyTaxonomies::TAXONOMY_CATEGORY     => 2.0,
+        PropertyTaxonomies::TAXONOMY_STATE        => 1.0,
+        PropertyTaxonomies::TAXONOMY_COUNTRY      => 0.0,
+    ];
+
+    private const RANK_MAX_SHARED_TAGS = 3;
+    private const RANK_PRICE_WEIGHT    = 3.0;
+
+    /**
+     * Ordena los resultados por parecido real con el inmueble de origen.
+     *
+     * La consulta por taxonomías con OR devuelve casi todo el catálogo (basta
+     * con compartir país o gestión) ordenado por fecha, así que todas las
+     * fichas mostraban los mismos inmuebles recientes. Aquí se puntúa cada
+     * candidato por los términos que comparte (barrio, ciudad, tipo, gestión,
+     * etiquetas…) y por cercanía de precio, y se devuelven los mejores en ese
+     * orden mediante post__in.
+     *
+     * @param array<string,mixed> $args WP_Query args devueltos por build().
+     * @return array<string,mixed>
+     */
+    public function rank(array $args, int $propertyId): array
+    {
+        $limit = max(1, (int) ($args['posts_per_page'] ?? 1));
+
+        $candidateQuery = new \WP_Query(array_merge($args, [
+            'posts_per_page'         => self::RANK_POOL,
+            'fields'                 => 'ids',
+            'no_found_rows'          => true,
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
+        ]));
+        $candidates = array_values(array_filter(array_map('absint', (array) $candidateQuery->posts)));
+        if (count($candidates) < 2) {
+            return $args;
+        }
+
+        $taxonomies = array_keys(self::RANK_WEIGHTS);
+        $sourceTerms = [];
+        foreach ($taxonomies as $taxonomy) {
+            $ids = wp_get_post_terms($propertyId, $taxonomy, ['fields' => 'ids']);
+            if (!is_wp_error($ids) && $ids) {
+                $sourceTerms[$taxonomy] = array_map('absint', $ids);
+            }
+        }
+        if (!$sourceTerms) {
+            return $args;
+        }
+
+        // Una sola consulta para los términos de todos los candidatos.
+        $candidateTerms = [];
+        $terms = wp_get_object_terms($candidates, array_keys($sourceTerms), ['fields' => 'all_with_object_id']);
+        if (!is_wp_error($terms)) {
+            foreach ((array) $terms as $term) {
+                if (!is_object($term) || !isset($term->object_id, $term->taxonomy, $term->term_id)) {
+                    continue;
+                }
+                $candidateTerms[(int) $term->object_id][(string) $term->taxonomy][] = (int) $term->term_id;
+            }
+        }
+
+        if (function_exists('update_meta_cache')) {
+            update_meta_cache('post', $candidates);
+        }
+        $sourcePrices = $this->prices($propertyId);
+
+        $scores = [];
+        foreach ($candidates as $position => $candidateId) {
+            $score = 0.0;
+            foreach ($sourceTerms as $taxonomy => $ids) {
+                $shared = count(array_intersect($ids, $candidateTerms[$candidateId][$taxonomy] ?? []));
+                if ($shared === 0) {
+                    continue;
+                }
+                $score += $taxonomy === PropertyTaxonomies::TAXONOMY_TAG
+                    ? self::RANK_WEIGHTS[$taxonomy] * min($shared, self::RANK_MAX_SHARED_TAGS)
+                    : self::RANK_WEIGHTS[$taxonomy];
+            }
+            $score += self::RANK_PRICE_WEIGHT * $this->priceCloseness($sourcePrices, $this->prices($candidateId));
+
+            // A igual puntuación manda el orden original (más reciente primero).
+            $scores[$candidateId] = [$score, $position];
+        }
+
+        uasort($scores, static fn(array $a, array $b): int => $b[0] <=> $a[0] ?: $a[1] <=> $b[1]);
+        $ids = array_slice(array_keys($scores), 0, $limit);
+
+        unset($args['tax_query']);
+        $args['post__in'] = $ids;
+        $args['orderby']  = 'post__in';
+        unset($args['order']);
+
+        return $args;
+    }
+
+    /** @return array{sale: float, rent: float} */
+    private function prices(int $postId): array
+    {
+        return [
+            'sale' => (float) get_post_meta($postId, '_property_price_sale', true),
+            'rent' => (float) get_post_meta($postId, '_property_price_rent', true),
+        ];
+    }
+
+    /**
+     * 1 = mismo precio, 0 = el doble o más de diferencia (o sin precio comparable).
+     *
+     * @param array{sale: float, rent: float} $source
+     * @param array{sale: float, rent: float} $candidate
+     */
+    private function priceCloseness(array $source, array $candidate): float
+    {
+        foreach (['sale', 'rent'] as $key) {
+            if ($source[$key] > 0 && $candidate[$key] > 0) {
+                return max(0.0, 1.0 - abs($source[$key] - $candidate[$key]) / $source[$key]);
+            }
+        }
+
+        return 0.0;
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────────
 
     /**

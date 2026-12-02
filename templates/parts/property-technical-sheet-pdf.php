@@ -120,7 +120,7 @@ $inThrees = static function (array $items): array {
                             <div class="section-value"><?php echo esc_html($agent['name']); ?></div>
                             <div class="stat-label"><?php echo esc_html($company['name']); ?></div>
                             <?php if ($agent['phone']) : ?>
-                                <a href="<?php echo esc_attr('tel:' . preg_replace('/(?!^\+)\D+/', '', $agent['phone'])); ?>">
+                                <a href="<?php echo esc_attr(\Homlity\PluginInmobiliario\Services\PhoneNumberService::telUri((string) $agent['phone'])); ?>">
                                     <?php echo $iconTag('phone', $primary); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                     <?php echo esc_html($agent['phone']); ?>
                                 </a>
@@ -140,7 +140,7 @@ $inThrees = static function (array $items): array {
                         <?php else : ?>
                             <div class="section-value"><?php echo esc_html($company['name']); ?></div>
                             <?php if ($company['phone']) : ?>
-                                <a href="<?php echo esc_attr('tel:' . preg_replace('/(?!^\+)\D+/', '', $company['phone'])); ?>">
+                                <a href="<?php echo esc_attr(\Homlity\PluginInmobiliario\Services\PhoneNumberService::telUri((string) $company['phone'])); ?>">
                                     <?php echo $iconTag('phone', $primary); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                     <?php echo esc_html($company['phone']); ?>
                                 </a>

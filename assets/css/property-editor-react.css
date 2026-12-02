@@ -225,15 +225,20 @@ body.homlity-react-editor-active .postbox[class*="rank-math"] {
   font-size: 14px;
 }
 
-@media (max-width: 1200px) {
-  .hpe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hpe-prices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Con el menú de WordPress abierto, por debajo de ~1400px las tres
+   columnas de la cabecera quedan demasiado estrechas: pasa a dos. */
+@media (max-width: 1400px) {
   .hpe-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hpe-overview-section--basic { grid-column: 1 / -1; }
   .hpe-overview-section--commercial { border-left: 0 !important; }
   .hpe-overview-section--prices { border-left: 1px solid #e4e7ec; }
   .hpe-overview-section--commercial,
   .hpe-overview-section--prices { border-top: 1px solid #e4e7ec; }
+}
+
+@media (max-width: 1200px) {
+  .hpe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hpe-prices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 782px) {
@@ -835,5 +840,103 @@ body.homlity-react-editor-active #wpbody-content {
 @media (max-width: 1200px) {
   .hpe-visit-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+
+/* Filas de botones: que bajen de línea en lugar de salirse de la pantalla. */
+.hpe-actions,
+.hpe-editor-tabs,
+.hpe-gallery-toolbar {
+  flex-wrap: wrap;
+}
+
+/* El buscador de etiquetas/lugares no debe forzar un ancho mínimo. */
+.hpe-ms-control input {
+  min-width: 0;
+}
+
+@media (max-width: 782px) {
+  #homlity-property-editor-react-root {
+    margin: 10px 0 0;
+  }
+
+  body.homlity-react-editor-active .postbox[id*="rank_math"],
+  body.homlity-react-editor-active .postbox[class*="rank-math"] {
+    margin: 16px 0 0;
+  }
+
+  .hpe-card {
+    padding: 14px;
+  }
+
+  .hpe-card:hover {
+    transform: none;
+  }
+
+  .hpe-overview-section {
+    padding: 14px;
+  }
+
+  /* 16px evita que iOS haga zoom al tocar un campo. */
+  .hpe-field input,
+  .hpe-field select,
+  .hpe-field textarea,
+  .hpe-ms-control input {
+    font-size: 16px;
+  }
+
+  .hpe-editor-tabs .button {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .hpe-map-canvas {
+    height: 260px;
+  }
+
+  /* Dos fotos por fila en el móvil. */
+  .hpe-gallery-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+  }
+
+  .hpe-gallery-item img {
+    height: 110px;
+  }
+
+  .hpe-feature-items {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    column-gap: 10px;
+  }
+
+  /* Barra inferior: publicar a todo el ancho y el resto en dos columnas. */
+  .hpe-actions-bottom {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px 0;
+  }
+
+  .hpe-actions-bottom .button {
+    width: 100%;
+    margin: 0;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .hpe-actions-bottom .button-primary {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .hpe-visit-chart-row {
+    grid-template-columns: 84px minmax(0, 1fr) 32px;
+  }
+
+  .hpe-card--visits .widefat {
+    display: block;
+    overflow-x: auto;
   }
 }

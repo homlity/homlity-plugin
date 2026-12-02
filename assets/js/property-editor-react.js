@@ -541,7 +541,7 @@
         title: 'Seleccionar fotos del inmueble',
         library: { type: 'image' },
         button: { text: 'Usar estas fotos' },
-        multiple: true
+        multiple: 'add'
       });
       frame.on('select', function () {
         var items = frame.state().get('selection').toJSON() || [];

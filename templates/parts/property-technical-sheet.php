@@ -119,7 +119,7 @@ $_b = (int) hexdec( substr( ltrim( $primaryColor, '#' ), 4, 2 ) );
                     <div>
                         <strong><?php esc_html_e('Teléfono', 'homlity-real-estate'); ?>:</strong>
                         <?php if ($agentPhone) : ?>
-                            <a href="<?php echo esc_attr('tel:' . preg_replace('/\s+/', '', (string) $agentPhone)); ?>" data-homlity-contact-type="phone" data-property-id="<?php echo esc_attr($post_id); ?>"><?php echo esc_html($agentPhone); ?></a>
+                            <a href="<?php echo esc_attr(\Homlity\PluginInmobiliario\Services\PhoneNumberService::telUri((string) $agentPhone)); ?>" data-homlity-contact-type="phone" data-property-id="<?php echo esc_attr($post_id); ?>"><?php echo esc_html($agentPhone); ?></a>
                         <?php else : ?>
                             <?php esc_html_e('Sin dato', 'homlity-real-estate'); ?>
                         <?php endif; ?>

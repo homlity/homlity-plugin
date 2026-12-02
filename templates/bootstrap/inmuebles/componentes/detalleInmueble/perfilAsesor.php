@@ -24,7 +24,7 @@ onclick="gtag('event', 'open_advisor_detail', {
     'label': 'phone_open',
     'value': '<?php echo esc_js( $asesor->nombre() ); ?>'
   });"
-            href="tel:<?php echo esc_attr( visualinmu_formatear_telefono( $asesor->telefono() ) ); ?>" target="_blank"><i class="fas fa-mobile-alt"></i> Hablar por celular</a>
+            href="<?php echo esc_attr( \Homlity\PluginInmobiliario\Services\PhoneNumberService::telUri( (string) $asesor->telefono() ) ); ?>" target="_blank"><i class="fas fa-mobile-alt"></i> Hablar por celular</a>
         </li>
     <?php endif; ?>
     <?php if ( homlity-real-estate_valida_dato_contacto( 'email', $asesor->email() ) ) : ?>

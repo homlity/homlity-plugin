@@ -441,4 +441,77 @@ final class RelatedPropertiesQueryBuilderTest extends TestCase
         self::assertArrayNotHasKey('post__in', $result['args']);
         self::assertCount(1, $this->probes);
     }
+
+    // ── Orden por relevancia ─────────────────────────────────────────────────
+
+    /** Los candidatos llegan por fecha; el resolutor devuelve esos ids. */
+    private function candidates(array $ids): void
+    {
+        WpStubs::$queryResolver = static fn(array $args): array => ['posts' => $ids];
+    }
+
+    public function testCompartirSoloPaisYGestionPuntuaMenosQueBarrioYTipo(): void
+    {
+        WpStubs::setPostTerms(self::PROPERTY_ID, PropertyTaxonomies::TAXONOMY_COUNTRY, [1]);
+        WpStubs::setPostTerms(self::PROPERTY_ID, PropertyTaxonomies::TAXONOMY_OPERATION, [2]);
+        WpStubs::setPostTerms(self::PROPERTY_ID, PropertyTaxonomies::TAXONOMY_TYPE, [3]);
+        WpStubs::setPostTerms(self::PROPERTY_ID, PropertyTaxonomies::TAXONOMY_NEIGHBORHOOD, [4]);
+
+        // 10 y 11 son los más recientes pero solo comparten país.
+        foreach ([10, 11] as $id) {
+            WpStubs::setPostTerms($id, PropertyTaxonomies::TAXONOMY_COUNTRY, [1]);
+        }
+        WpStubs::setPostTerms(12, PropertyTaxonomies::TAXONOMY_COUNTRY, [1]);
+        WpStubs::setPostTerms(12, PropertyTaxonomies::TAXONOMY_OPERATION, [2]);
+        WpStubs::setPostTerms(13, PropertyTaxonomies::TAXONOMY_TYPE, [3]);
+        WpStubs::setPostTerms(13, PropertyTaxonomies::TAXONOMY_NEIGHBORHOOD, [4]);
+        $this->candidates([10, 11, 12, 13]);
+
+        $args = (new RelatedPropertiesQueryBuilder())->rank(
+            ['post_type' => 'x', 'posts_per_page' => 2, 'tax_query' => [['taxonomy' => 'property_country']], 'orderby' => 'date', 'order' => 'DESC'],
+            self::PROPERTY_ID
+        );
+
+        self::assertSame([13, 12], $args['post__in']);
+        self::assertSame('post__in', $args['orderby']);
+        self::assertArrayNotHasKey('tax_query', $args);
+        self::assertArrayNotHasKey('order', $args);
+    }
+
+    public function testAIgualesTerminosGanaElPrecioMasParecido(): void
+    {
+        WpStubs::setPostTerms(self::PROPERTY_ID, PropertyTaxonomies::TAXONOMY_CITY, [5]);
+        WpStubs::setPostMeta(self::PROPERTY_ID, ['_property_price_rent' => 2000000]);
+        foreach ([20 => 9000000, 21 => 2100000, 22 => 500000] as $id => $price) {
+            WpStubs::setPostTerms($id, PropertyTaxonomies::TAXONOMY_CITY, [5]);
+            WpStubs::setPostMeta($id, ['_property_price_rent' => $price]);
+        }
+        $this->candidates([20, 21, 22]);
+
+        $args = (new RelatedPropertiesQueryBuilder())->rank(['posts_per_page' => 3], self::PROPERTY_ID);
+
+        self::assertSame([21, 22, 20], $args['post__in']);
+    }
+
+    public function testAIgualPuntuacionSeConservaElOrdenPorFecha(): void
+    {
+        WpStubs::setPostTerms(self::PROPERTY_ID, PropertyTaxonomies::TAXONOMY_CITY, [5]);
+        foreach ([30, 31, 32] as $id) {
+            WpStubs::setPostTerms($id, PropertyTaxonomies::TAXONOMY_CITY, [5]);
+        }
+        $this->candidates([30, 31, 32]);
+
+        $args = (new RelatedPropertiesQueryBuilder())->rank(['posts_per_page' => 6], self::PROPERTY_ID);
+
+        self::assertSame([30, 31, 32], $args['post__in']);
+    }
+
+    public function testConUnSoloCandidatoNoSeTocanLosArgumentos(): void
+    {
+        WpStubs::setPostTerms(self::PROPERTY_ID, PropertyTaxonomies::TAXONOMY_CITY, [5]);
+        $this->candidates([40]);
+        $original = ['posts_per_page' => 6, 'tax_query' => [['taxonomy' => 'property_city']]];
+
+        self::assertSame($original, (new RelatedPropertiesQueryBuilder())->rank($original, self::PROPERTY_ID));
+    }
 }

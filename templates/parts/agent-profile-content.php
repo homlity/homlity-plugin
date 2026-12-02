@@ -91,7 +91,7 @@ $listingConfig = ListingConfig::fromArray([
 
             <?php if ($agent['phone'] !== '') : ?>
                 <p class="property-agent__phone">
-                    <a href="tel:<?php echo esc_attr((string) preg_replace('/\s+/', '', $agent['phone'])); ?>">
+                    <a href="<?php echo esc_attr(\Homlity\PluginInmobiliario\Services\PhoneNumberService::telUri((string) $agent['phone'])); ?>">
                         <?php echo esc_html($agent['phone']); ?>
                     </a>
                 </p>

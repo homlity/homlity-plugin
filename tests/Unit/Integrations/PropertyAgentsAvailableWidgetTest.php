@@ -124,7 +124,7 @@ final class PropertyAgentsAvailableWidgetTest extends TestCase
         $html = $this->render();
 
         self::assertStringContainsString('+57 300 123 4567', $html);
-        self::assertStringContainsString('href="tel:573001234567"', $html);
+        self::assertStringContainsString('href="tel:+573001234567"', $html);
     }
 
     public function testSinTelefonoNoSePintaLaFila(): void

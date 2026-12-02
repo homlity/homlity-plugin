@@ -156,11 +156,9 @@ final class AgentFields
 
     private static function telLink(string $phone): string
     {
-        // Se conserva el prefijo internacional y se tira todo lo demás:
-        // espacios y paréntesis rompen el marcado en algunos teléfonos.
-        $digits = preg_replace('/(?!^\+)\D+/', '', trim($phone));
-
-        return is_string($digits) && $digits !== '' && $digits !== '+' ? 'tel:' . $digits : '';
+        // Indicativo global de los ajustes; sin él, se conserva el número
+        // (con su "+") sin espacios ni paréntesis, que rompen el marcado.
+        return \Homlity\PluginInmobiliario\Services\PhoneNumberService::telUri($phone);
     }
 
     private static function mailtoLink(string $email): string

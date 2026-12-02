@@ -1020,6 +1020,27 @@
                             )
                         ) : null,
 
+                        activeTab === 'general' ? el(
+                            Section,
+                            {
+                                key: 'phone-country-code',
+                                eyebrow: __('WhatsApp y teléfonos', 'homlity-real-estate'),
+                                title: __('Indicativo de país', 'homlity-real-estate'),
+                                description: __('Se antepone a todos los números de los botones de WhatsApp y de llamada del plugin (asesores, inmuebles, tarjetas y fichas) que no lo tengan. Los números escritos con + o 00 se respetan tal cual. Déjalo vacío para no modificar los números.', 'homlity-real-estate'),
+                            },
+                            el(
+                                'div',
+                                { className: 'homlity-settings__field-grid homlity-settings__field-grid--four' },
+                                el(Input, {
+                                    label: __('Indicativo (solo números)', 'homlity-real-estate'),
+                                    hint: __('Ejemplo: 57 para Colombia, 52 para México.', 'homlity-real-estate'),
+                                    value: normalized.phone_country_code || '',
+                                    placeholder: '57',
+                                    onChange: (event) => updateField('phone_country_code', event.target.value.replace(/\D+/g, '').slice(0, 4)),
+                                })
+                            )
+                        ) : null,
+
                         activeTab === 'social' ? el(
                             Section,
                             {

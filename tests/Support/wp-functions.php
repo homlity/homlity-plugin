@@ -305,6 +305,7 @@ if (!function_exists('esc_sql')) {
 }
 
 if (!class_exists('WP_Term')) {
+    #[\AllowDynamicProperties]
     class WP_Term
     {
         public function __construct(
@@ -1807,9 +1808,17 @@ if (!function_exists('wp_get_object_terms')) {
         $result = [];
         foreach ((array) $objectIds as $objectId) {
             foreach ((array) $taxonomies as $taxonomy) {
-                $terms = wp_get_post_terms((int) $objectId, (string) $taxonomy, $args);
+                $withObjectId = ($args['fields'] ?? '') === 'all_with_object_id';
+                $terms = wp_get_post_terms((int) $objectId, (string) $taxonomy, $withObjectId ? ['fields' => 'all'] : $args);
                 if (is_wp_error($terms)) {
                     return $terms;
+                }
+                if ($withObjectId) {
+                    $terms = array_map(static function ($term) use ($objectId) {
+                        $term = clone $term;
+                        $term->object_id = (int) $objectId;
+                        return $term;
+                    }, $terms);
                 }
                 $result = array_merge($result, $terms);
             }

@@ -271,16 +271,6 @@ class PropertyAnalyticsService implements ServiceInterface
             $daysAgoTs
         ), ARRAY_A);
 
-        $contactTopProperties = [];
-        foreach ((array) $contactTopPropertiesRows as $row) {
-            $pid = (int) ($row['property_id'] ?? 0);
-            $contactTopProperties[] = [
-                'property_id' => $pid,
-                'title' => $propertyTitles[$pid] ?? ('#' . $pid),
-                'visits' => (int) ($row['clicks'] ?? 0),
-            ];
-        }
-
         $advisorRows = $wpdb->get_results($wpdb->prepare(
             "SELECT pm.meta_value as advisor_id, c.property_id, COUNT(*) as clicks
              FROM {$wpdb->prefix}homlity_property_contact_clicks c
@@ -291,6 +281,23 @@ class PropertyAnalyticsService implements ServiceInterface
             '_property_agent_id',
             $daysAgoTs
         ), ARRAY_A);
+
+        // Los inmuebles más contactados no tienen por qué estar entre los más
+        // visitados: sin esto el panel los mostraba como "#ID".
+        $propertyTitles += self::titlesFor(array_merge(
+            array_column((array) $contactTopPropertiesRows, 'property_id'),
+            array_column((array) $advisorRows, 'property_id')
+        ), $propertyTitles);
+
+        $contactTopProperties = [];
+        foreach ((array) $contactTopPropertiesRows as $row) {
+            $pid = (int) ($row['property_id'] ?? 0);
+            $contactTopProperties[] = [
+                'property_id' => $pid,
+                'title' => $propertyTitles[$pid] ?? ('#' . $pid),
+                'visits' => (int) ($row['clicks'] ?? 0),
+            ];
+        }
 
         $advisorMap = [];
         foreach ((array) $advisorRows as $row) {
@@ -389,5 +396,35 @@ class PropertyAnalyticsService implements ServiceInterface
         ];
         set_transient($cacheKey, $payload, 5 * MINUTE_IN_SECONDS);
         return new \WP_REST_Response($payload);
+    }
+
+    /**
+     * Títulos de los inmuebles que aún no están en $known, en una sola consulta.
+     *
+     * @param array<int|string> $ids
+     * @param array<int,string> $known
+     * @return array<int,string>
+     */
+    private static function titlesFor(array $ids, array $known): array
+    {
+        $missing = array_values(array_diff(array_unique(array_filter(array_map('intval', $ids))), array_keys($known)));
+        if ($missing === []) {
+            return [];
+        }
+
+        $posts = get_posts([
+            'post_type' => PropertyPostType::POST_TYPE,
+            'post_status' => 'any',
+            'post__in' => $missing,
+            'posts_per_page' => count($missing),
+            'no_found_rows' => true,
+        ]);
+
+        $titles = [];
+        foreach ((array) $posts as $post) {
+            $titles[(int) $post->ID] = (string) get_the_title($post);
+        }
+
+        return $titles;
     }
 }

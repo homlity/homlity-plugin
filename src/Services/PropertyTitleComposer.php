@@ -14,7 +14,8 @@ if (!defined('ABSPATH')) {
  *
  *   "Apartamento en Chapinero, Bogotá"  → "Apartamento en venta en Chapinero, Bogotá"
  *   "Casa, 3 habitaciones en Cali"      → "Casa en arriendo, 3 habitaciones en Cali"
- *   "Apartamento - Chapinero"           → "Apartamento en venta - Chapinero"
+ *   "Apartamento - Chapinero"           → "Apartamento en venta Chapinero"
+ *   "OFICINA – ALCAZARES NORTE, BOGOTA" → "OFICINA EN ARRIENDO ALCAZARES NORTE, BOGOTA"
  *   "Hermoso apartamento con vista"     → "Hermoso apartamento con vista en venta"
  *   "Venta de casa en Envigado"         → sin cambios (ya menciona la gestión)
  */
@@ -39,7 +40,8 @@ final class PropertyTitleComposer
      */
     public static function split(string $title, array $operations): array
     {
-        $title = trim($title);
+        // get_the_title() pasa por wptexturize: " - " llega como " &#8211; ".
+        $title = trim(html_entity_decode($title, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $operations = array_values(array_filter(array_map(
             static fn($name): string => trim((string) $name),
             $operations
@@ -52,6 +54,12 @@ final class PropertyTitleComposer
         $phrase = 'en ' . self::joinOperations($operations);
         if (self::isUppercase($title)) {
             $phrase = mb_strtoupper($phrase, 'UTF-8');
+        }
+
+        // "TIPO – ZONA, CIUDAD" → "TIPO EN GESTIÓN ZONA, CIUDAD": la gestión
+        // reemplaza al separador.
+        if (preg_match('/^(.+?)\s+[-–—|·]\s+(.+)$/u', $title, $parts)) {
+            return [$parts[1] . ' ', $phrase, ' ' . trim($parts[2])];
         }
 
         $position = self::insertionPoint($title);

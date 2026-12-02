@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							target="_blank"><?php echo esc_html( $asesor->nombre() ); ?></a></h5>
 					<div class="row">
 						<div class="col-md-6">
-							<a href="tel:<?php echo esc_attr( $asesor->telefono() ); ?>" class="text-center text-capitalize"><i
+							<a href="<?php echo esc_attr( \Homlity\PluginInmobiliario\Services\PhoneNumberService::telUri( (string) $asesor->telefono() ) ); ?>" class="text-center text-capitalize"><i
 									class="fas fa-mobile-alt"></i> Teléfono</a>
 						</div>
 						<div class="col-md-6">
@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 									class="fas fa-envelope"></i> Correo</a>
 						</div>
 						<div class="col-md-12 mt-3">
-							<a href="https://wa.me/<?php echo rawurlencode( (string) $asesor->telefono() ); ?>?text=Hola%20estoy%20interesado%20acerca%20de%20un%20inmueble"
+							<a href="https://wa.me/<?php echo rawurlencode( \Homlity\PluginInmobiliario\Services\WhatsAppLinkService::normalizePhone( (string) $asesor->telefono() ) ); ?>?text=Hola%20estoy%20interesado%20acerca%20de%20un%20inmueble"
 								class="text-center text-capitalize btn btn-primary btn-block btn-whatsapp-homlity"><i class="fab fa-whatsapp"></i> Whatsapp</a>
 						</div>
 					</div>

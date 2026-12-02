@@ -261,6 +261,10 @@ class SettingsService implements ServiceInterface
 
         $values['enable_analytics'] = !empty($values['enable_analytics']);
 
+        $values[PhoneNumberService::SETTING_KEY] = PhoneNumberService::sanitizeCode(
+            (string) ($values[PhoneNumberService::SETTING_KEY] ?? '')
+        );
+
         $values['primary_color'] = isset($values['primary_color'])
             ? sanitize_hex_color($values['primary_color'])
             : $this->defaults()['primary_color'];
@@ -436,6 +440,7 @@ class SettingsService implements ServiceInterface
             'default_map_provider' => 'leaflet_map',
             'detail_gallery_mode' => 'light_gallery',
             'enable_analytics' => false,
+            PhoneNumberService::SETTING_KEY => '',
             'share_messages' => SocialShareMessageService::defaults(),
             'simulators' => SimulatorSettings::defaults(),
         ];

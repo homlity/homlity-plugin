@@ -187,4 +187,45 @@ final class WhatsAppLinkServiceTest extends TestCase
         self::assertStringContainsString('text=' . rawurlencode('Me interesa CS-12'), $link);
     }
 
+
+    /**
+     * @dataProvider indicativos
+     */
+    public function testNormalizaElNumeroConElIndicativoGlobal(string $phone, string $expected): void
+    {
+        self::assertSame($expected, WhatsAppLinkService::normalizePhone($phone, '57'));
+    }
+
+    public static function indicativos(): array
+    {
+        return [
+            'local movil'            => ['300 123 4567', '573001234567'],
+            'local fijo bogota'      => ['601 7654321', '576017654321'],
+            'ya trae indicativo'     => ['573001234567', '573001234567'],
+            'con signo mas'          => ['+57 300 123 4567', '573001234567'],
+            'extranjero con mas'     => ['+34 612 345 678', '34612345678'],
+            'extranjero con 00'      => ['0034 612 345 678', '34612345678'],
+            'prefijo troncal'        => ['0300 123 4567', '573001234567'],
+            'sin digitos'            => ['sin numero', ''],
+        ];
+    }
+
+    public function testSinIndicativoConfiguradoNoCambiaElNumero(): void
+    {
+        self::assertSame('3001234567', WhatsAppLinkService::normalizePhone('300 123 4567'));
+    }
+
+    public function testElIndicativoDeLosAjustesSeAplicaATodosLosEnlaces(): void
+    {
+        WpStubs::setOption(HOMLITY_PLUGIN_SETTINGS_OPTION, ['phone_country_code' => '+57']);
+
+        self::assertStringStartsWith(
+            'https://api.whatsapp.com/send?phone=573015554433',
+            WhatsAppLinkService::buildPropertyLink(self::POST_ID, '301 555 4433')
+        );
+        self::assertStringStartsWith(
+            'https://api.whatsapp.com/send?phone=573015554433',
+            WhatsAppLinkService::buildAgentLink('3015554433')
+        );
+    }
 }

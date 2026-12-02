@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                                     <a onclick="gtag('event', 'phone_open_allie', {
     'label': 'Telefono aliado',
     'value': '<?php echo esc_js( $asesor->nombre() ); ?>' // Este valor puede ser un número
-  });" href="tel:<?php echo esc_attr( visualinmu_formatear_telefono( $asesor->telefono() ) ); ?>" target="_blank"><i
+  });" href="<?php echo esc_attr( \Homlity\PluginInmobiliario\Services\PhoneNumberService::telUri( (string) $asesor->telefono() ) ); ?>" target="_blank"><i
                                             class="fas fa-mobile-alt"></i> <?php echo esc_html( $asesor->telefono() ); ?></a>
                                 </li>
                             <?php endif; ?>

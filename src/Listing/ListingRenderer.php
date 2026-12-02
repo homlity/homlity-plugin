@@ -298,7 +298,12 @@ class ListingRenderer
             return;
         }
 
-        $query = new \WP_Query($result['args']);
+        $args = $result['args'];
+        if ($result['fallback_type'] === 'none' || $result['fallback_type'] === RelatedPropertiesQueryBuilder::FALLBACK_SAME_CITY) {
+            $args = $builder->rank($args, $propertyId);
+        }
+
+        $query = new \WP_Query($args);
         self::primeQueryCaches($query);
 
         TemplateService::includeComponent($config->listingTemplate(), [
@@ -382,15 +387,18 @@ class ListingRenderer
 
     private function resolveRelatedPropertyId(ListingConfig $config): int
     {
-        // 1. Explicit override (set in the widget for editor preview)
-        if ($config->relatedPropertyId() > 0) {
-            return $config->relatedPropertyId();
-        }
-
-        // 2. Queried object on a single property page
+        // 1. Queried object on a single property page. Goes before the widget's
+        //    reference property: that one is meant for the editor preview, and
+        //    honouring it on the front made every property page show the
+        //    related listings of that same reference property.
         $queriedId = (int) get_queried_object_id();
         if ($queriedId > 0 && get_post_type($queriedId) === PropertyPostType::POST_TYPE) {
             return $queriedId;
+        }
+
+        // 2. Reference property set in the widget (editor / template preview)
+        if ($config->relatedPropertyId() > 0) {
+            return $config->relatedPropertyId();
         }
 
         // 3. Inside a WordPress loop (e.g., single template)

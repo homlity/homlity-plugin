@@ -237,7 +237,7 @@ class PropertyAgentsAvailableWidget extends Widget_Base
 
             if ($showPhone && $phone !== '') {
                 echo '<p class="hml-agents-available__meta">';
-                echo '<a href="tel:' . esc_attr((string) preg_replace('/\D+/', '', $phone)) . '">';
+                echo '<a href="' . esc_attr(\Homlity\PluginInmobiliario\Services\PhoneNumberService::telUri((string) $phone)) . '">';
                 if (!empty($phoneIcon['value']) && class_exists('\Homlity\PluginInmobiliario\Integrations\Divi\Compatibility\Icons_Manager')) {
                     Icons_Manager::render_icon($phoneIcon, ['aria-hidden' => 'true']);
                 }

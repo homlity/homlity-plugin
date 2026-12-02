@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function openMediaFrame() {
         const frame = wp.media({
             title: 'Selecciona imágenes',
-            multiple: true,
+            multiple: 'add',
             library: { type: 'image' },
         });
 

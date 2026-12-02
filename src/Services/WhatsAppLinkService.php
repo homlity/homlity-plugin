@@ -52,7 +52,16 @@ class WhatsAppLinkService
             return (string) $ninja['phone'];
         }
 
-        return (string) preg_replace('/\D+/', '', $fallbackPhone);
+        return self::normalizePhone($fallbackPhone);
+    }
+
+    /**
+     * Número en formato internacional (solo dígitos) con el indicativo global
+     * de los ajustes. Ver PhoneNumberService::international().
+     */
+    public static function normalizePhone(string $phone, ?string $countryCode = null): string
+    {
+        return PhoneNumberService::international($phone, $countryCode);
     }
 
     /**
@@ -109,7 +118,7 @@ class WhatsAppLinkService
      */
     public static function buildAgentLink(string $phone, string $message = ''): string
     {
-        $digits = preg_replace('/\D+/', '', $phone);
+        $digits = self::normalizePhone($phone);
         if ($digits === '') {
             return '';
         }
@@ -161,7 +170,7 @@ class WhatsAppLinkService
             return [];
         }
 
-        $phone = preg_replace('/\D+/', '', (string) ($accountInfo['number'] ?? ''));
+        $phone = self::normalizePhone((string) ($accountInfo['number'] ?? ''));
         if ($phone === '') {
             return [];
         }

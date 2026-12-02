@@ -248,7 +248,7 @@ if (!$name && !$avatarHtml) {
 
             <?php if ($phone): ?>
                 <p class="property-agent-block__phone">
-                    <a href="tel:<?php echo esc_attr(preg_replace('/\s+/', '', (string) $phone)); ?>" data-homlity-contact-type="phone" data-property-id="<?php echo esc_attr($post_id); ?>">
+                    <a href="<?php echo esc_attr(\Homlity\PluginInmobiliario\Services\PhoneNumberService::telUri((string) $phone)); ?>" data-homlity-contact-type="phone" data-property-id="<?php echo esc_attr($post_id); ?>">
                         <?php
                         $iconPhone = $s['icon_phone'] ?? [];
                         if (!empty($iconPhone['value'])): ?>
