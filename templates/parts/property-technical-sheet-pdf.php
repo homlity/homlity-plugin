@@ -334,7 +334,8 @@ $inThrees = static function (array $items): array {
                                 <div class="section-label"><?php echo esc_html($label); ?></div>
                                 <ul>
                                     <?php foreach ($urls as $url) : ?>
-                                        <li class="break-all"><a href="<?php echo esc_url($url); ?>"><?php echo esc_html($url); ?></a></li>
+                                        <?php $shortLinkText = $label === __('Brochure', 'homlity-real-estate') ? __('Ver brochure', 'homlity-real-estate') : $url; ?>
+                                        <li class="<?php echo $label === __('Brochure', 'homlity-real-estate') ? '' : 'break-all'; ?>"><a href="<?php echo esc_url($url); ?>"><?php echo esc_html($shortLinkText); ?></a></li>
                                     <?php endforeach; ?>
                                 </ul>
                             </td>

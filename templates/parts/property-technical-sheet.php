@@ -241,7 +241,13 @@ $_b = (int) hexdec( substr( ltrim( $primaryColor, '#' ), 4, 2 ) );
                     <?php if ($brochure) : ?>
                         <div>
                             <h3><?php esc_html_e('Brochure', 'homlity-real-estate'); ?></h3>
-                            <p><a href="<?php echo esc_url($brochure); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($brochure); ?></a></p>
+                            <?php $brochureIsPdf = (bool) preg_match('/\.pdf$/i', (string) wp_parse_url($brochure, PHP_URL_PATH)); ?>
+                            <div class="property-tech-sheet-btn-wrap">
+                                <a class="property-tech-sheet-btn" href="<?php echo esc_url($brochure); ?>" target="_blank" rel="noopener noreferrer"<?php echo $brochureIsPdf ? ' download' : ''; ?>>
+                                    <svg class="property-tech-sheet-btn__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
+                                    <span><?php echo esc_html($brochureIsPdf ? __('Descargar brochure', 'homlity-real-estate') : __('Ver brochure', 'homlity-real-estate')); ?></span>
+                                </a>
+                            </div>
                         </div>
                     <?php endif; ?>
                 </div>

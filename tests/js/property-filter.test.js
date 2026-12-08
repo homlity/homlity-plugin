@@ -152,3 +152,10 @@ test('visible labels activate the enhanced trigger', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(document.activeElement).toBe(select.parentNode.querySelector('.hpf-multi__search'));
 });
+
+// El buscador oculta opciones con el atributo hidden; .hpf-multi__item usa
+// display:flex, que lo anularía si el CSS no lo respeta explícitamente.
+test('el CSS respeta hidden en las opciones del buscador del select', () => {
+    const css = require('fs').readFileSync(require('path').join(__dirname, '../../assets/css/property-listing.css'), 'utf8');
+    expect(css).toMatch(/\.hpf-multi__item\[hidden\][^{]*\{[^}]*display:\s*none\s*!important/);
+});

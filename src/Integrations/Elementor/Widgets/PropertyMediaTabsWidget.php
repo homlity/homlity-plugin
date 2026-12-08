@@ -38,6 +38,8 @@ class PropertyMediaTabsWidget extends BasePropertyWidget
         $this->add_control('show_tab_videos', ['label' => __('Mostrar tab Video', 'homlity-real-estate'), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes']);
         $this->add_control('show_tab_photos360', ['label' => __('Mostrar tab Fotos 360°', 'homlity-real-estate'), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes']);
         $this->add_control('show_tab_tours360', ['label' => __('Mostrar tab Recorrido 360°', 'homlity-real-estate'), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes']);
+        $this->add_control('show_brochure', ['label' => __('Mostrar brochure', 'homlity-real-estate'), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes']);
+        $this->add_control('brochure_button_label', ['label' => __('Etiqueta botón brochure', 'homlity-real-estate'), 'type' => Controls_Manager::TEXT, 'default' => __('Descargar brochure', 'homlity-real-estate')]);
         $this->add_control('hide_empty_tabs', ['label' => __('Ocultar tabs sin contenido', 'homlity-real-estate'), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes']);
 
         $this->add_control('initial_tab', [
@@ -380,6 +382,8 @@ class PropertyMediaTabsWidget extends BasePropertyWidget
             'show_tab_videos' => ($settings['show_tab_videos'] ?? 'yes') === 'yes',
             'show_tab_photos360' => ($settings['show_tab_photos360'] ?? 'yes') === 'yes',
             'show_tab_tours360' => ($settings['show_tab_tours360'] ?? 'yes') === 'yes',
+            'show_brochure' => ($settings['show_brochure'] ?? 'yes') === 'yes',
+            'brochure_button_label' => sanitize_text_field((string) ($settings['brochure_button_label'] ?? __('Descargar brochure', 'homlity-real-estate'))),
             'hide_empty_tabs' => ($settings['hide_empty_tabs'] ?? 'yes') === 'yes',
             'show_empty_message' => ($settings['show_empty_message'] ?? 'yes') === 'yes',
             'show_empty_icon' => ($settings['show_empty_icon'] ?? 'yes') === 'yes',

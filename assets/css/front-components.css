@@ -637,6 +637,15 @@
     transition: opacity 0.18s ease;
 }
 
+.property-tech-sheet-btn__icon {
+    flex: none;
+    margin-right: 8px;
+}
+
+.property-gallery-tabs__brochure {
+    margin-bottom: 16px;
+}
+
 .property-tech-sheet-btn:hover {
     color: #fff;
     opacity: 0.92;

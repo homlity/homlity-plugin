@@ -1,5 +1,10 @@
-:host,
-#homlity-consignment-form-root {
+/*
+ * Valores por defecto solo en :host. App.jsx escribe los colores del admin como
+ * estilo en línea del anfitrión, que gana a :host y se hereda hacia dentro. Si
+ * #homlity-consignment-form-root (un div interno) volviera a declarar las
+ * variables, taparía lo heredado y la personalización no se aplicaría.
+ */
+:host {
   --hcf-primary: #173946;
   --hcf-secondary: #244c59;
   --hcf-background: #ffffff;
@@ -12,7 +17,10 @@
   --hcf-surface: #f5f7fa;
   --hcf-shadow: 0 16px 34px rgba(15, 23, 42, 0.08);
   --hcf-transition: 160ms ease;
+}
 
+:host,
+#homlity-consignment-form-root {
   font-family: inherit;
   color: var(--hcf-text);
   background: var(--hcf-background);

@@ -335,6 +335,7 @@ $show_tab_photos = !isset($show_tab_photos) || (bool) $show_tab_photos;
 $show_tab_videos = !isset($show_tab_videos) || (bool) $show_tab_videos;
 $show_tab_photos360 = !isset($show_tab_photos360) || (bool) $show_tab_photos360;
 $show_tab_tours360 = !isset($show_tab_tours360) || (bool) $show_tab_tours360;
+$show_brochure = !isset($show_brochure) || (bool) $show_brochure;
 $hide_empty_tabs = !isset($hide_empty_tabs) || (bool) $hide_empty_tabs;
 $show_empty_message = !isset($show_empty_message) || (bool) $show_empty_message;
 $show_empty_icon = !isset($show_empty_icon) || (bool) $show_empty_icon;
@@ -458,6 +459,8 @@ $images = array_values($images);
 $videosRaw = homlity_media_extract_urls(get_post_meta($post_id, '_property_videos', true));
 $photos360 = homlity_media_extract_urls(get_post_meta($post_id, '_property_photos_360', true));
 $tours360 = homlity_media_extract_urls(get_post_meta($post_id, '_property_tour_360', true));
+$brochure = esc_url_raw((string) get_post_meta($post_id, '_property_brochure', true));
+$brochure_button_label = (string) ($brochure_button_label ?? __('Descargar brochure', 'homlity-real-estate'));
 
 if (!$videosRaw) {
     $videosRaw = homlity_media_extract_urls(get_post_meta($post_id, '_homlity_sync_media_videos', true));
@@ -524,7 +527,7 @@ foreach ($tabsConfig as $id => $tab) {
     $tabs[] = ['id' => $id, 'label' => $tab['label'], 'icon' => $tab['icon'], 'count' => $id === 'photos' ? count($images) : ($id === 'videos' ? count($videos) : ($id === 'photos360' ? count($photos360) : count($tours360)))];
 }
 
-if (!$tabs && !$show_empty_message) {
+if (!$tabs && !$show_empty_message && !($show_brochure && $brochure)) {
     return;
 }
 
@@ -577,6 +580,16 @@ $render_empty = static function (string $text) use ($show_empty_message, $emptyC
                 </button>
             <?php endforeach; ?>
         </nav>
+    <?php endif; ?>
+
+    <?php if ($show_brochure && $brochure) : ?>
+        <?php $brochureIsPdf = (bool) preg_match('/\.pdf$/i', (string) wp_parse_url($brochure, PHP_URL_PATH)); ?>
+        <div class="property-gallery-tabs__brochure">
+            <a class="property-tech-sheet-btn" href="<?php echo esc_url($brochure); ?>" target="_blank" rel="noopener noreferrer"<?php echo $brochureIsPdf ? ' download' : ''; ?>>
+                <svg class="property-tech-sheet-btn__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
+                <span><?php echo esc_html($brochure_button_label); ?></span>
+            </a>
+        </div>
     <?php endif; ?>
 
     <?php

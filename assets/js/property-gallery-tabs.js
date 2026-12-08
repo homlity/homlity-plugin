@@ -19,6 +19,12 @@
             if (node.dataset.viewerReady === '1') return;
             var panorama = node.dataset.panoramaUrl || '';
             if (!panorama) return;
+            // La imagen se cachea un año y el CDN solo envía la cabecera CORS si la petición
+            // trae Origin: si el navegador ya la tenía sin CORS (p. ej. como <img>), Pannellum
+            // falla. Un parámetro propio fuerza una petición CORS nueva.
+            if (!/signature=/i.test(panorama)) { // X-Amz-Signature= o Signature=: URL firmada
+                panorama += (panorama.indexOf('?') === -1 ? '?' : '&') + 'homlity_cors=1';
+            }
 
             try {
                 window.pannellum.viewer(node, {

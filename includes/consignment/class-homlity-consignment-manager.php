@@ -156,7 +156,10 @@ class Homlity_Consignment_Manager
         return [
             'restBase' => rest_url('homlity/v1/consignment'),
             'nonce'    => wp_create_nonce('wp_rest'),
-            'cssUrl'   => $styleUrl,
+            // El CSS se carga dentro del shadow DOM con esta URL, no con la de
+            // wp_enqueue_style: sin ?ver el navegador seguiría usando el viejo.
+            // index.asset.php solo cambia con el JS: la fecha del CSS es la versión fiable.
+            'cssUrl'   => add_query_arg('ver', (string) (@filemtime(HOMLITY_PLUGIN_PATH . 'assets/dist/index.css') ?: HOMLITY_PLUGIN_VERSION), $styleUrl),
         ];
     }
 

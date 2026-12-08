@@ -1104,6 +1104,15 @@
     width: 100%;
 }
 
+/*
+ * El buscador del select oculta con el atributo hidden las opciones que no
+ * coinciden. display:flex de arriba (o el de un tema) lo anularía.
+ */
+.hpf-multi__item[hidden],
+.hpf-multi__empty[hidden] {
+    display: none !important;
+}
+
 .hpf-multi__item::before {
     content: "";
     width: 15px;

@@ -327,10 +327,11 @@ export default function App({ hostElement = null, rootConfig = {} }) {
 
   // Apply CSS variables from config styles
   useEffect(() => {
-    if (!config?.styles) return;
+    // Sin esperar al REST: el data-config del shortcode ya trae los colores
+    // y así la pantalla de carga no aparece con los de fábrica.
     const root = hostElement;
     if (!root) return;
-    const s = config.styles;
+    const s = config?.styles || {};
     root.style.setProperty('--hcf-primary',   rootConfig.primaryColor || s.primary_color   || '#2563eb');
     root.style.setProperty('--hcf-secondary',  s.secondary_color || '#1e40af');
     root.style.setProperty('--hcf-background', s.bg_color        || '#ffffff');

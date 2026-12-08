@@ -13,10 +13,28 @@ La Developer API se versiona por separado. Ver
 
 ## [Sin publicar]
 
+### Added
+
+- Botones claros para descargar o ver el brochure del inmueble en la ficha técnica y las pestañas multimedia, con etiqueta configurable en Elementor y enlace corto en el PDF.
+
+### Fixed
+
+- El brochure ya no se muestra como una URL cruda: los PDF incluyen `download` y los enlaces externos se presentan como «Ver brochure».
+
 ### Changed
 
 - La búsqueda por palabra clave del índice incluye ciudad y barrio en `search_text` por defecto; se puede desactivar con el filtro `homlity/search/index_location_terms`.
 - El orden por precio coloca los valores `0` o `NULL` al final, tanto ascendente como descendente.
+
+---
+
+## [2.10.10] - 2026-12-07
+
+### Fixed
+
+- El visor de fotos 360 ya no falla por CORS cuando el navegador tenía la imagen en caché. Pannellum pide la panorámica con el parámetro `homlity_cors=1`, salvo en URLs firmadas (`X-Amz-Signature=` o `Signature=`); el `data-panorama-url` del HTML no cambia.
+- Los colores de personalización del consignador de inmuebles (principal, secundario, fondo y texto) ya se aplican en el formulario público. El contenedor interno del shadow DOM volvía a declarar los colores de fábrica y tapaba los del administrador. Los colores se aplican también durante la carga y el CSS del formulario se pide con versión para no reutilizar la copia en caché.
+- El campo de búsqueda de los select del filtro de inmuebles ya filtra las opciones. El JS las ocultaba con el atributo `hidden`, pero `display: flex` en `.hpf-multi__item` lo anulaba y todas seguían visibles.
 
 ---
 
