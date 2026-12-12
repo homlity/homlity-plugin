@@ -20,6 +20,13 @@ class SeoService implements ServiceInterface
      */
     private bool $seoPluginOwnsOpenGraph = false;
 
+    private ?SearchShareMetadata $searchShare = null;
+
+    public function __construct(?SearchShareMetadata $searchShare = null)
+    {
+        $this->searchShare = $searchShare;
+    }
+
     public function register(): void
     {
         add_action('wp_head', [$this, 'renderOpenGraphTags'], 4);
@@ -40,6 +47,88 @@ class SeoService implements ServiceInterface
         add_filter('rank_math/opengraph/twitter/image', [$this, 'filterSeoPluginImage'], 20);
         add_filter('wpseo_opengraph_image', [$this, 'filterSeoPluginImage'], 20);
         add_filter('wpseo_twitter_image', [$this, 'filterSeoPluginImage'], 20);
+
+        // Enlaces de búsqueda compartidos: título, descripción, URL e imagen
+        // según los filtros, no los de la página genérica de resultados.
+        add_filter('rank_math/opengraph/pre_set_content_image', [$this, 'skipContentImageOnSearch'], 20);
+        add_filter('rank_math/opengraph/url', [$this, 'filterSearchShareUrl'], 20);
+        add_filter('rank_math/opengraph/facebook/og_title', [$this, 'filterSearchShareTitle'], 20);
+        add_filter('rank_math/opengraph/twitter/twitter_title', [$this, 'filterSearchShareTitle'], 20);
+        add_filter('rank_math/opengraph/facebook/og_description', [$this, 'filterSearchShareDescription'], 20);
+        add_filter('rank_math/opengraph/twitter/twitter_description', [$this, 'filterSearchShareDescription'], 20);
+        add_filter('wpseo_opengraph_url', [$this, 'filterSearchShareUrl'], 20);
+        add_filter('wpseo_opengraph_title', [$this, 'filterSearchShareTitle'], 20);
+        add_filter('wpseo_twitter_title', [$this, 'filterSearchShareTitle'], 20);
+        add_filter('wpseo_opengraph_desc', [$this, 'filterSearchShareDescription'], 20);
+        add_filter('wpseo_twitter_description', [$this, 'filterSearchShareDescription'], 20);
+    }
+
+    private function searchShare(): SearchShareMetadata
+    {
+        return $this->searchShare ??= new SearchShareMetadata();
+    }
+
+    /** Búsqueda con filtros: lo compartido debe describir esos resultados. */
+    private function isFilteredSearch(): bool
+    {
+        return $this->searchShare()->isSearchRequest() && $this->searchShare()->hasFilters();
+    }
+
+    /**
+     * Las imágenes del contenido de la página de resultados son inmuebles del
+     * día en que se guardó en Elementor, no los del listado actual.
+     *
+     * @param mixed $skip
+     * @return mixed
+     */
+    public function skipContentImageOnSearch($skip)
+    {
+        return $this->searchShare()->isSearchRequest() ? true : $skip;
+    }
+
+    /**
+     * @param mixed $url
+     * @return mixed
+     */
+    public function filterSearchShareUrl($url)
+    {
+        return $this->isFilteredSearch() ? esc_url($this->searchShare()->url()) : $url;
+    }
+
+    /**
+     * @param mixed $title
+     * @return mixed
+     */
+    public function filterSearchShareTitle($title)
+    {
+        return $this->isFilteredSearch() ? $this->searchShare()->title() : $title;
+    }
+
+    /**
+     * @param mixed $description
+     * @return mixed
+     */
+    public function filterSearchShareDescription($description)
+    {
+        return $this->isFilteredSearch() ? $this->searchShare()->description() : $description;
+    }
+
+    /**
+     * Foto del primer resultado de la búsqueda para el plugin SEO. Sin filtros
+     * se respeta la imagen social elegida a mano para la página.
+     */
+    private function searchImageForSeoPlugin(): string
+    {
+        $share = $this->searchShare();
+        if (!$share->isSearchRequest()) {
+            return '';
+        }
+        $pageId = (int) get_queried_object_id();
+        if (!$share->hasFilters() && $pageId > 0 && $this->hasSeoPluginImageOverride($pageId)) {
+            return '';
+        }
+
+        return $share->imageUrl();
     }
 
     /**
@@ -81,7 +170,8 @@ class SeoService implements ServiceInterface
             return $image;
         }
         if (!is_singular(PropertyPostType::POST_TYPE)) {
-            return $image;
+            $searchImage = $this->searchImageForSeoPlugin();
+            return $searchImage !== '' ? $searchImage : $image;
         }
 
         $post = get_post();
@@ -122,9 +212,7 @@ class SeoService implements ServiceInterface
             return;
         }
 
-        $isArchiveSearch = is_post_type_archive(PropertyPostType::POST_TYPE)
-            || ((string) get_query_var('homlity_property_archive', '') === '1');
-        if ($isArchiveSearch) {
+        if ($this->searchShare()->isSearchRequest()) {
             $this->renderPropertyArchiveOpenGraph();
         }
     }
@@ -289,39 +377,14 @@ class SeoService implements ServiceInterface
 
     private function renderPropertyArchiveOpenGraph(): void
     {
-        $titleParts = ['Inmuebles'];
-        $gestion = sanitize_text_field((string) get_query_var('gestion', ''));
-        $tipo = sanitize_text_field((string) get_query_var('tipo', ''));
-        $ciudad = sanitize_text_field((string) get_query_var('ciudad', ''));
-        $barrio = sanitize_text_field((string) get_query_var('barrios', ''));
-
-        if ($gestion !== '') {
-            $titleParts[] = 'Gestión ' . ucwords(str_replace('-', ' ', $gestion));
-        }
-        if ($tipo !== '') {
-            $titleParts[] = ucwords(str_replace('-', ' ', $tipo));
-        }
-        if ($ciudad !== '') {
-            $titleParts[] = ucwords(str_replace('-', ' ', $ciudad));
-        }
-        if ($barrio !== '') {
-            $titleParts[] = ucwords(str_replace('-', ' ', $barrio));
-        }
-
-        $title = implode(' | ', $titleParts);
-        $description = 'Resultados de búsqueda de inmuebles en ' . get_bloginfo('name') . '.';
-        $image = get_site_icon_url(512) ?: '';
-        $url = home_url(add_query_arg([], (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH)));
-        if ((string) ($_SERVER['REQUEST_URI'] ?? '') !== '') {
-            $url = home_url((string) $_SERVER['REQUEST_URI']);
-        }
+        $share = $this->searchShare();
 
         $this->printOg([
             'og:type' => 'website',
-            'og:title' => $title,
-            'og:description' => $description,
-            'og:url' => $url,
-            'og:image' => $image,
+            'og:title' => $share->title(),
+            'og:description' => $share->description(),
+            'og:url' => $share->url(),
+            'og:image' => $share->imageUrl() ?: (get_site_icon_url(512) ?: ''),
             'og:site_name' => get_bloginfo('name'),
         ]);
     }

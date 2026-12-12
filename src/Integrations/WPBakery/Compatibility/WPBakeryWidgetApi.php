@@ -128,7 +128,9 @@ if (!class_exists(Widget_Base::class)) {
         {
             ob_start();
             $this->render();
-            return (string) ob_get_clean();
+            $content = (string) ob_get_clean();
+
+            return \Homlity\PluginInmobiliario\Services\I18nService::translateFrontendContent($content);
         }
 
         protected function render(): void {}

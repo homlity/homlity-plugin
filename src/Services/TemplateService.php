@@ -1055,7 +1055,15 @@ class TemplateService implements ServiceInterface
             extract($args, EXTR_SKIP);
         }
 
+        // Components are shared by Elementor, Divi, WPBakery and the native
+        // templates. TranslatePress normally sees the final page HTML, but
+        // this extra pass is needed for widget options that are injected into
+        // placeholders, attributes or JSON consumed by frontend scripts.
+        ob_start();
         include $path;
+        $content = (string) ob_get_clean();
+
+        echo I18nService::translateFrontendContent($content); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     }
 
     /**

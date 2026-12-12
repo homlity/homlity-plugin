@@ -191,7 +191,7 @@ trait PropertyFilterStylesTrait
             'type' => 'dimensions',
             'size_units' => ['px', '%', 'em'],
             'selectors' => [
-                '{{WRAPPER}} .property-filter-widget .property-listing__filter-select, {{WRAPPER}} .property-filter-widget .property-listing__filter-input, {{WRAPPER}} .property-filter-widget .hpf-multi__trigger' => '--hpf-padding-top: {{TOP}}{{UNIT}}; --hpf-padding-bottom: {{BOTTOM}}{{UNIT}}; padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+                '{{WRAPPER}} .property-filter-widget' => '--hpf-field-pt: {{TOP}}{{UNIT}}; --hpf-field-pr: {{RIGHT}}{{UNIT}}; --hpf-field-pb: {{BOTTOM}}{{UNIT}}; --hpf-field-pl: {{LEFT}}{{UNIT}};',
             ],
         ]);
 
@@ -679,6 +679,37 @@ trait PropertyFilterStylesTrait
         $this->filterSize('field_height', __('Altura de campos', 'homlity-real-estate'), $this->filterSelector(), '--hpf-field-height', 200);
         $this->filterColor('field_placeholder_color', __('Color del placeholder de inputs', 'homlity-real-estate'), $this->filterSelector('.property-listing__filter-input::placeholder'), 'color');
         $this->filterColor('range_separator_color', __('Color del separador de rangos', 'homlity-real-estate'), $this->filterSelector('.property-listing__price-sep'), 'color');
+        $this->registerFilterFieldTypeSizes('input', __('Inputs (búsqueda, precio y área)', 'homlity-real-estate'));
+        $this->registerFilterFieldTypeSizes('select', __('Selectores (tipo, ubicación, alcobas…)', 'homlity-real-estate'));
+    }
+
+    /**
+     * Altura y padding propios de un tipo de campo. Se guardan como variables
+     * en la raíz del widget; vacíos, el CSS usa "Altura de campos" y
+     * "Padding de campos".
+     */
+    private function registerFilterFieldTypeSizes(string $type, string $label): void
+    {
+        $this->add_control($type . '_size_heading', [
+            'label' => $label,
+            'type' => 'heading',
+            'separator' => 'before',
+        ]);
+        $this->add_responsive_control($type . '_height', [
+            'label' => __('Altura', 'homlity-real-estate'),
+            'description' => __('Vacío: usa la altura de campos general.', 'homlity-real-estate'),
+            'type' => 'slider',
+            'size_units' => ['px'],
+            'range' => ['px' => ['min' => 0, 'max' => 200]],
+            'selectors' => [$this->filterSelector() => '--hpf-' . $type . '-height: {{SIZE}}{{UNIT}};'],
+        ]);
+        $this->add_responsive_control($type . '_padding', [
+            'label' => __('Padding', 'homlity-real-estate'),
+            'description' => __('Vacío: usa el padding de campos general.', 'homlity-real-estate'),
+            'type' => 'dimensions',
+            'size_units' => ['px', 'em'],
+            'selectors' => [$this->filterSelector() => '--hpf-' . $type . '-pt: {{TOP}}{{UNIT}}; --hpf-' . $type . '-pr: {{RIGHT}}{{UNIT}}; --hpf-' . $type . '-pb: {{BOTTOM}}{{UNIT}}; --hpf-' . $type . '-pl: {{LEFT}}{{UNIT}};'],
+        ]);
     }
 
     private function registerFilterStates(string $kind): void

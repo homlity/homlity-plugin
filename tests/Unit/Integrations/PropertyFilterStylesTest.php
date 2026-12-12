@@ -121,6 +121,34 @@ namespace Homlity\PluginInmobiliario\Tests\Unit\Integrations {
             }
         }
 
+        /**
+         * Inputs y selectores tienen altura y padding propios; el padding
+         * general pasa a variables para que el de cada tipo pueda sustituirlo.
+         */
+        public function testFieldTypesHaveOwnHeightAndPadding(): void
+        {
+            $controls = (new PropertyFilterWidget())->get_controls();
+            foreach (['input_height', 'input_padding', 'select_height', 'select_padding'] as $id) {
+                self::assertArrayHasKey($id, $controls, $id);
+            }
+
+            foreach (['Divi', 'WPBakery'] as $builder) {
+                $css = $this->css($builder, [
+                    'field_padding' => ['top' => 10, 'right' => 16, 'bottom' => 10, 'left' => 16, 'unit' => 'px'],
+                    'input_height' => ['size' => 48, 'unit' => 'px'],
+                    'select_padding' => ['top' => 6, 'right' => 12, 'bottom' => 6, 'left' => 12, 'unit' => 'px'],
+                ]);
+                foreach (['--hpf-field-pt: 10px;', '--hpf-field-pl: 16px;', '--hpf-input-height: 48px;', '--hpf-select-pt: 6px;', '--hpf-select-pr: 12px;'] as $expected) {
+                    self::assertStringContainsString($expected, $css, $builder);
+                }
+                self::assertStringNotContainsString('{{', $css);
+            }
+
+            $stylesheet = (string) file_get_contents(HOMLITY_PLUGIN_PATH . 'assets/css/property-listing.css');
+            self::assertStringContainsString('var(--hpf-input-height, var(--hpf-field-height, 42px))', $stylesheet);
+            self::assertStringContainsString('var(--hpf-select-pt, var(--hpf-field-pt, 0px))', $stylesheet);
+        }
+
         public function testResponsiveOnlyValuesAndLayout(): void
         {
             foreach (['Divi', 'WPBakery'] as $builder) {

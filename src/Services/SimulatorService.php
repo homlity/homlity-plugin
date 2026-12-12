@@ -112,12 +112,13 @@ class SimulatorService implements ServiceInterface
                 'isLoggedIn' => is_user_logged_in(),
             ],
         ];
+        $config = I18nService::translateValue($config);
 
         $elementId = wp_unique_id('homlity-simulator-');
         // Conserva un JSON válido incluso si hay ajustes con UTF-8 inválido.
         $configJson = wp_json_encode($config);
         $configJson = is_string($configJson) ? $configJson : '{}';
-        $intro = trim((string) ($settings[$mode]['introConceptos'] ?? ''));
+        $intro = trim((string) ($config[$mode]['introConceptos'] ?? ''));
 
         ob_start();
         if ($intro !== '') : ?>

@@ -6,7 +6,9 @@
  *
  * Usage in a CF7 form:
  *   [homlity_property_code property_code]
- *   [homlity_property_code_display property_code_display]
+ *   [homlity_property_code property_code post_id:456]
+ *   [homlity_property_code_display property_code_display "Código del inmueble:"]
+ *   [homlity_property_code_display property_code_display "Código del inmueble:" post_id:456]
  *
  * On single property pages the tag auto-detects the current property.
  * Outside property pages, pass an explicit post_id option:
@@ -156,8 +158,13 @@ class CF7IntegrationService implements ServiceInterface
      *
      * Usage:
      *   [homlity_property_code_display property_code_display]
-     *   [homlity_property_code_display property_code_display label:"Código del inmueble"]
-     *   [homlity_property_code_display property_code_display post_id:456]
+     *   [homlity_property_code_display property_code_display "Código del inmueble:"]
+     *   [homlity_property_code_display property_code_display "Código del inmueble:" post_id:456]
+     *
+     * The legacy label: option is still accepted for tags created before CF7
+     * 6.0, but new tags use the first value because CF7 tag-generator v2
+     * stores data-tag-part="value" in $tag->values[0].
+     *   [homlity_property_code_display property_code_display label:"Código del inmueble:"]
      *
      * @param \WPCF7_FormTag $tag
      * @return string
@@ -202,160 +209,169 @@ class CF7IntegrationService implements ServiceInterface
             return;
         }
 
+        $options = $this->supportsTagGeneratorV2() ? ['version' => 2] : [];
+
         \WPCF7_TagGenerator::get_instance()->add(
             'homlity_property_code',
             __('Código de Inmueble', 'homlity-real-estate'),
             [$this, 'renderTagGeneratorPanel'],
-            ['version' => 2]
+            $options
         );
 
         \WPCF7_TagGenerator::get_instance()->add(
             'homlity_property_code_display',
             __('Código de Inmueble Visible', 'homlity-real-estate'),
             [$this, 'renderDisplayTagGeneratorPanel'],
-            ['version' => 2]
+            $options
         );
     }
 
     public function renderTagGeneratorPanel($contact_form, $options): void
     {
-        $options  = (array) $options;
-        $panel_id = $options['id'] ?? 'homlity_property_code';
+        $options = (array) $options;
+        if ($this->supportsTagGeneratorV2()) {
+            $this->renderTagGeneratorPanelV2($options, false);
+            return;
+        }
+
+        $this->renderLegacyTagGeneratorPanel($options, false);
+    }
+
+    public function renderDisplayTagGeneratorPanel($contact_form, $options): void
+    {
+        $options = (array) $options;
+        if ($this->supportsTagGeneratorV2()) {
+            $this->renderTagGeneratorPanelV2($options, true);
+            return;
+        }
+
+        $this->renderLegacyTagGeneratorPanel($options, true);
+    }
+
+    /**
+     * Renders a Contact Form 7 tag-generator v2 panel.
+     *
+     * CF7 6.0+ composes the tag from data-tag-part attributes. The official
+     * generator supplies the common field-type, field-name and insert-box
+     * markup; Homlity only adds its post_id option and, for the display tag,
+     * the quoted value field.
+     *
+     * @param array<string,mixed> $options Generator options supplied by CF7.
+     */
+    private function renderTagGeneratorPanelV2(array $options, bool $display): void
+    {
+        $content = (string) ($options['content'] ?? ($display
+            ? 'tag-generator-panel-homlity_property_code_display'
+            : 'tag-generator-panel-homlity_property_code'));
+
+        $tgg = class_exists('WPCF7_TagGeneratorGenerator')
+            ? new \WPCF7_TagGeneratorGenerator($content)
+            : null;
         ?>
         <header class="description-box">
-            <h3><?php esc_html_e('Código de Inmueble (Homlity)', 'homlity-real-estate'); ?></h3>
+            <h3><?php echo esc_html($display
+                ? __('Código de Inmueble Visible (Homlity)', 'homlity-real-estate')
+                : __('Código de Inmueble (Homlity)', 'homlity-real-estate')); ?></h3>
             <p>
-                <?php esc_html_e(
-                    'Campo oculto que captura automáticamente el código del inmueble (_property_code). En páginas de propiedad individual se detecta solo; en otras páginas usa la opción post_id.',
-                    'homlity-real-estate'
-                ); ?>
+                <?php echo esc_html($display
+                    ? __('Muestra el código del inmueble y además lo envía como campo oculto. En páginas de propiedad individual se detecta solo; en otras páginas usa la opción post_id.', 'homlity-real-estate')
+                    : __('Campo oculto que captura automáticamente el código del inmueble (_property_code). En páginas de propiedad individual se detecta solo; en otras páginas usa la opción post_id.', 'homlity-real-estate')); ?>
             </p>
         </header>
 
         <div class="control-box">
-            <fieldset>
-                <legend><?php esc_html_e('Nombre del campo', 'homlity-real-estate'); ?></legend>
-                <label>
+            <?php if ($tgg) : ?>
+                <?php $tgg->print('field_type', [
+                    'with_required' => false,
+                    'select_options' => [
+                        $display ? 'homlity_property_code_display' : 'homlity_property_code' => $display
+                            ? __('Código de Inmueble Visible', 'homlity-real-estate')
+                            : __('Código de Inmueble', 'homlity-real-estate'),
+                    ],
+                ]); ?>
+                <?php $tgg->print('field_name'); ?>
+            <?php else : ?>
+                <fieldset>
+                    <legend><?php esc_html_e('Field type', 'homlity-real-estate'); ?></legend>
+                    <select data-tag-part="basetype">
+                        <option value="<?php echo esc_attr($display ? 'homlity_property_code_display' : 'homlity_property_code'); ?>">
+                            <?php echo esc_html($display ? __('Código de Inmueble Visible', 'homlity-real-estate') : __('Código de Inmueble', 'homlity-real-estate')); ?>
+                        </option>
+                    </select>
+                </fieldset>
+                <fieldset>
+                    <legend><?php esc_html_e('Field name', 'homlity-real-estate'); ?></legend>
+                    <input type="text" data-tag-part="name" pattern="[A-Za-z][A-Za-z0-9_\-]*" value="<?php echo esc_attr($display ? 'property_code_display' : 'property_code'); ?>" />
+                </fieldset>
+            <?php endif; ?>
+
+            <?php if ($display) : ?>
+                <fieldset>
+                    <legend><?php esc_html_e('Etiqueta visible', 'homlity-real-estate'); ?></legend>
                     <input type="text"
-                           data-tag-part="name"
-                           class="tg-name oneline"
-                           id="<?php echo esc_attr($panel_id); ?>-name"
-                           value="property_code" />
-                </label>
-            </fieldset>
+                           data-tag-part="value"
+                           placeholder="<?php esc_attr_e('Código del inmueble:', 'homlity-real-estate'); ?>" />
+                </fieldset>
+            <?php endif; ?>
 
             <fieldset>
                 <legend><?php esc_html_e('ID de propiedad (opcional)', 'homlity-real-estate'); ?></legend>
-                <label>
-                    <input type="number"
-                           class="tg-value oneline option"
-                           data-tag-part="option"
-                           data-tag-option="post_id:"
-                           placeholder="<?php esc_attr_e('Dejar vacío para detectar automáticamente', 'homlity-real-estate'); ?>"
-                    />
-                </label>
+                <input type="number"
+                       data-tag-part="option"
+                       data-tag-option="post_id:"
+                       placeholder="<?php esc_attr_e('Dejar vacío para detectar automáticamente', 'homlity-real-estate'); ?>" />
                 <p class="description">
                     <?php esc_html_e('Solo necesario si el formulario está fuera de la página del inmueble.', 'homlity-real-estate'); ?>
                 </p>
             </fieldset>
         </div>
 
-        <div class="insert-box">
-            <input type="text"
-                   class="tag code"
-                   readonly="readonly"
-                   onfocus="this.select()"
-                   data-tag-part="tag" />
-            <div class="submitbox">
-                <input type="button"
-                       class="button button-primary"
-                       data-taggen="insert-tag"><?php esc_html_e('Insertar tag', 'homlity-real-estate'); ?></button>
-            </div>
-            <br class="clear" />
-            <p class="description mail-tag">
-                <?php
-                printf(
-                    /* translators: %s: mail tag placeholder */
-                    esc_html__('Para usar en el correo: %s', 'homlity-real-estate'),
-                    '<strong>[<span class="mail-tag"></span>]</strong>'
-                );
-                ?>
-            </p>
-        </div>
-        <?php
+        <?php if ($tgg) : ?>
+            <footer class="insert-box"><?php $tgg->print('insert_box_content'); ?></footer>
+        <?php else : ?>
+            <footer class="insert-box">
+                <input type="text" class="tag code" readonly="readonly" data-tag-part="tag" aria-label="<?php esc_attr_e('The form-tag to be inserted into the form template', 'homlity-real-estate'); ?>" />
+                <button type="button" class="button button-primary" data-taggen="insert-tag"><?php esc_html_e('Insert Tag', 'homlity-real-estate'); ?></button>
+                <p class="description"><strong data-tag-part="mail-tag">[]</strong></p>
+            </footer>
+        <?php endif;
     }
 
-    public function renderDisplayTagGeneratorPanel($contact_form, $options): void
+    /**
+     * Renders the legacy Contact Form 7 tag-generator panel (pre-6.0).
+     *
+     * @param array<string,mixed> $options Generator options supplied by CF7.
+     */
+    private function renderLegacyTagGeneratorPanel(array $options, bool $display): void
     {
-        $options  = (array) $options;
-        $panel_id = $options['id'] ?? 'homlity_property_code_display';
+        $type = $display ? 'homlity_property_code_display' : 'homlity_property_code';
+        $name = $display ? 'property_code_display' : 'property_code';
         ?>
         <header class="description-box">
-            <h3><?php esc_html_e('Código de Inmueble Visible (Homlity)', 'homlity-real-estate'); ?></h3>
-            <p>
-                <?php esc_html_e(
-                    'Muestra el código del inmueble dentro del formulario y además lo envía como campo oculto. En páginas de propiedad individual se detecta solo; en otras páginas usa la opción post_id.',
-                    'homlity-real-estate'
-                ); ?>
-            </p>
+            <h3><?php echo esc_html($display
+                ? __('Código de Inmueble Visible (Homlity)', 'homlity-real-estate')
+                : __('Código de Inmueble (Homlity)', 'homlity-real-estate')); ?></h3>
         </header>
-
         <div class="control-box">
             <fieldset>
                 <legend><?php esc_html_e('Nombre del campo', 'homlity-real-estate'); ?></legend>
-                <label>
-                    <input type="text"
-                           data-tag-part="name"
-                           class="tg-name oneline"
-                           id="<?php echo esc_attr($panel_id); ?>-name"
-                           value="property_code_display" />
-                </label>
+                <input type="text" name="name" class="oneline" value="<?php echo esc_attr($name); ?>" />
             </fieldset>
-
-            <fieldset>
-                <legend><?php esc_html_e('Etiqueta visible', 'homlity-real-estate'); ?></legend>
-                <label>
-                    <input type="text"
-                           class="tg-value oneline option"
-                           data-tag-part="option"
-                           data-tag-option="label:"
-                           placeholder="<?php esc_attr_e('Código del inmueble:', 'homlity-real-estate'); ?>" />
-                </label>
-            </fieldset>
-
+            <?php if ($display) : ?>
+                <fieldset>
+                    <legend><?php esc_html_e('Etiqueta visible', 'homlity-real-estate'); ?></legend>
+                    <input type="text" name="values" class="oneline" placeholder="<?php esc_attr_e('Código del inmueble:', 'homlity-real-estate'); ?>" />
+                </fieldset>
+            <?php endif; ?>
             <fieldset>
                 <legend><?php esc_html_e('ID de propiedad (opcional)', 'homlity-real-estate'); ?></legend>
-                <label>
-                    <input type="number"
-                           class="tg-value oneline option"
-                           data-tag-part="option"
-                           data-tag-option="post_id:"
-                           placeholder="<?php esc_attr_e('Dejar vacío para detectar automáticamente', 'homlity-real-estate'); ?>" />
-                </label>
+                <input type="number" name="post_id" class="oneline option" placeholder="<?php esc_attr_e('Dejar vacío para detectar automáticamente', 'homlity-real-estate'); ?>" />
             </fieldset>
         </div>
-
         <div class="insert-box">
-            <input type="text"
-                   class="tag code"
-                   readonly="readonly"
-                   onfocus="this.select()"
-                   data-tag-part="tag" />
-            <div class="submitbox">
-                <input type="button"
-                       class="button button-primary"
-                       data-taggen="insert-tag"><?php esc_html_e('Insertar tag', 'homlity-real-estate'); ?></button>
-            </div>
-            <br class="clear" />
-            <p class="description mail-tag">
-                <?php
-                printf(
-                    /* translators: %s: etiqueta de correo (mail tag) lista para pegar en la plantilla. */
-                    esc_html__('Para usar en el correo: %s', 'homlity-real-estate'),
-                    '<strong>[<span class="mail-tag"></span>]</strong>'
-                );
-                ?>
-            </p>
+            <input type="text" name="<?php echo esc_attr($type); ?>" class="tag code" readonly="readonly" />
+            <input type="button" class="button button-primary insert-tag" value="<?php esc_attr_e('Insert Tag', 'homlity-real-estate'); ?>" />
+            <p class="description mail-tag"><strong>[<span class="mail-tag"></span>]</strong></p>
         </div>
         <?php
     }
@@ -443,6 +459,14 @@ class CF7IntegrationService implements ServiceInterface
     {
         $default = __('Código del inmueble:', 'homlity-real-estate');
 
+        // CF7 v2 stores data-tag-part="value" as the first form-tag value:
+        // [homlity_property_code_display name "Código del inmueble:"].
+        $values = isset($tag->values) && is_array($tag->values) ? $tag->values : [];
+        $value = trim((string) ($values[0] ?? ''));
+        if ($value !== '') {
+            return $value;
+        }
+
         if (!method_exists($tag, 'get_option')) {
             return $default;
         }
@@ -451,6 +475,15 @@ class CF7IntegrationService implements ServiceInterface
         $label = trim($label);
 
         return $label !== '' ? $label : $default;
+    }
+
+    private function supportsTagGeneratorV2(): bool
+    {
+        if (class_exists('WPCF7_TagGeneratorGenerator')) {
+            return true;
+        }
+
+        return defined('WPCF7_VERSION') && version_compare((string) WPCF7_VERSION, '6.0', '>=');
     }
 
     private function findPostIdByPropertyCode(string $code): int
