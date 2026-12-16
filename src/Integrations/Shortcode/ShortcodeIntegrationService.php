@@ -39,9 +39,7 @@ class ShortcodeIntegrationService implements ServiceInterface
 
         ob_start();
         (new ListingRenderer())->render($config);
-        return \Homlity\PluginInmobiliario\Services\I18nService::translateFrontendContent(
-            ob_get_clean() ?: ''
-        );
+        return ob_get_clean() ?: '';
     }
 
     /**

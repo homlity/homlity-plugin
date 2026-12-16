@@ -513,9 +513,7 @@ class Homlity_Property_Listing_Module extends ET_Builder_Module
 
         ob_start();
         (new ListingRenderer())->render($config);
-        $markup = \Homlity\PluginInmobiliario\Services\I18nService::translateFrontendContent(
-            ob_get_clean() ?: ''
-        );
+        $markup = ob_get_clean() ?: '';
 
         return ($paginationCss !== '' ? '<style>' . wp_strip_all_tags($paginationCss) . '</style>' : '')
             . '<div class="' . esc_attr($instanceClass) . '">' . $markup . '</div>';

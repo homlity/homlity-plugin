@@ -163,9 +163,7 @@ class PropertyAjaxService implements ServiceInterface
             $query = $suggestion['query'];
         }
         $response = [
-            'html'     => I18nService::translateFrontendContent(
-                $renderer->renderCards($query, $config, $suggestion)
-            ),
+            'html'     => $renderer->renderCards($query, $config, $suggestion),
             'total'    => $total,
             'pages'    => $suggestion !== null ? 0 : (int) $query->max_num_pages,
             'map_data' => $this->search->getMapData($query),
