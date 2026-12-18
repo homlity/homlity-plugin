@@ -214,8 +214,12 @@ final class PropertyFieldsTest extends TestCase
             self::assertSame('0', PropertyFields::text($postId, 'admin_included', PropertyFields::FORMAT_RAW), $value);
         }
 
-        $postId = $this->givenProperty(['_property_admin_included' => 'yes']);
+        $postId = $this->givenProperty(['_property_admin_included' => 'yes', '_property_price_admin' => '250000']);
         self::assertSame('Sí', PropertyFields::text($postId, 'admin_included'));
+
+        // Sin cuota de administración no se anuncia como incluida.
+        $postId = $this->givenProperty(['_property_admin_included' => 'yes', '_property_price_admin' => '0']);
+        self::assertSame('No', PropertyFields::text($postId, 'admin_included'));
     }
 
     public function testLasTaxonomiasSalenComoNombresSeparadosPorComas(): void

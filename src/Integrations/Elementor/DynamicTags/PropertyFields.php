@@ -275,7 +275,12 @@ final class PropertyFields
             'money' => self::money($postId, $definition, $raw),
             'area' => self::area($postId, (string) $definition['meta'], $raw),
             'number' => self::number($postId, (string) $definition['meta'], $raw),
-            'bool' => self::boolean(self::isTruthy(self::meta($postId, (string) $definition['meta'])), $raw),
+            'bool' => self::boolean(
+                self::isTruthy(self::meta($postId, (string) $definition['meta']))
+                    // Sin cuota no hay administración que pueda ir incluida (mismo criterio del CRM).
+                    && ($definition['meta'] !== 'admin_included' || (float) self::meta($postId, 'price_admin') > 0),
+                $raw
+            ),
             'terms' => self::terms($postId, $definition, $raw),
             'post' => self::postField($postId, (string) $definition['source']),
             'agent' => self::agent($postId, $definition),

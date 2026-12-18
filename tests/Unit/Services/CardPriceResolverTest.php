@@ -79,6 +79,17 @@ final class CardPriceResolverTest extends TestCase
         self::assertNull($lines[1]['admin']);
     }
 
+    /** Caso ARAP026: el CRM no tiene administración (0) pero la bandera quedó en 1. */
+    public function testSinValorDeAdministracionNoSeAnunciaIncluida(): void
+    {
+        foreach (['0', '', null] as $admin) {
+            $lines = CardPriceResolver::resolve($this->prices(['admin_included' => 'yes', 'price_admin' => $admin]), 1, '');
+
+            self::assertFalse($lines[0]['admin_included']);
+            self::assertNull($lines[0]['admin']);
+        }
+    }
+
     public function testLaCadenaCeroNoSeInterpretaComoAdministracionIncluida(): void
     {
         $lines = CardPriceResolver::resolve($this->prices(['admin_included' => '0']), 1, '');

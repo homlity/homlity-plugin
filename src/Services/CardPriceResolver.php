@@ -111,7 +111,11 @@ final class CardPriceResolver
 
             $currency = ($raw['currency_' . $type] ?? '') ?: $currencyService->baseCurrency();
             $admin = null;
-            if ($type === 'rent' && (float) ($raw['price_admin'] ?? 0) > 0) {
+            // Igual que en el CRM: "incluida" solo tiene sentido si hay una
+            // cuota. Con administración en 0 el inmueble no tiene administración,
+            // aunque la bandera haya quedado encendida en el origen.
+            $hasAdmin = (float) ($raw['price_admin'] ?? 0) > 0;
+            if ($type === 'rent' && $hasAdmin) {
                 $adminCurrency = ($raw['currency_admin'] ?? '') ?: $currency;
                 $admin = (string) homlity_plugin_apply_filters('homlity_plugin_format_price', null, $raw['price_admin'], $adminCurrency);
             }
@@ -121,7 +125,7 @@ final class CardPriceResolver
                 'label' => $labels[$type] ?? ($type === 'rent' ? __('Arriendo', 'homlity-real-estate') : __('Venta', 'homlity-real-estate')),
                 'amount' => (string) homlity_plugin_apply_filters('homlity_plugin_format_price', null, $amount, $currency),
                 'admin' => $admin,
-                'admin_included' => $type === 'rent' && self::isTruthyBoolean($raw['admin_included'] ?? false),
+                'admin_included' => $type === 'rent' && $hasAdmin && self::isTruthyBoolean($raw['admin_included'] ?? false),
             ];
         }
 
