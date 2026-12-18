@@ -16,8 +16,10 @@ class AdvisorSyncService
      *
      * Resolution order:
      *  1. By _homlity_source_key + _homlity_external_advisor_id meta
-     *  2. By email
-     *  3. Create new subscriber user
+     *  2. By email, unless that user already belongs to a different advisor
+     *     of the same CRM (CRMs such as DOMUS reuse one agency mailbox for
+     *     several advisors; merging them would make one user flip identities)
+     *  3. Create new subscriber user (without email when it is already taken)
      *
      * @param array<string,mixed> $advisor  Normalized advisor data
      */
@@ -33,8 +35,8 @@ class AdvisorSyncService
 
         $userId = $this->findExistingUserId($sourceKey, $externalId, $email);
 
-        if ($userId === 0 && $email !== '') {
-            $userId = $this->createUser($email, $name);
+        if ($userId === 0 && ($email !== '' || $externalId !== '')) {
+            $userId = $this->createUser($email, $name, $sourceKey, $externalId);
         }
 
         if ($userId > 0) {
@@ -87,16 +89,45 @@ class AdvisorSyncService
         }
 
         $user = get_user_by('email', $email);
-        return $user ? (int) $user->ID : 0;
+        if (!$user) {
+            return 0;
+        }
+
+        if ($this->belongsToAnotherAdvisor((int) $user->ID, $sourceKey, $externalId)) {
+            return 0;
+        }
+
+        return (int) $user->ID;
     }
 
-    private function createUser(string $email, string $name): int
+    private function belongsToAnotherAdvisor(int $userId, string $sourceKey, string $externalId): bool
     {
-        $username = sanitize_user(strstr($email, '@', true) ?: $email, true);
-        $username = $username ?: 'advisor_' . substr(md5($email), 0, 8);
+        if ($sourceKey === '' || $externalId === '') {
+            return false;
+        }
+
+        $userSource = (string) get_user_meta($userId, '_homlity_source_key', true);
+        $userExternalId = (string) get_user_meta($userId, '_homlity_external_advisor_id', true);
+
+        return $userSource === $sourceKey && $userExternalId !== '' && $userExternalId !== $externalId;
+    }
+
+    private function createUser(string $email, string $name, string $sourceKey = '', string $externalId = ''): int
+    {
+        // A shared mailbox already owned by another advisor: the new user is
+        // created without email (WordPress allows it) so identities stay apart.
+        if ($email !== '' && email_exists($email)) {
+            $email = '';
+        }
+
+        $base = $email !== ''
+            ? (strstr($email, '@', true) ?: $email)
+            : strtolower(str_replace(' ', '.', remove_accents($name)));
+        $username = sanitize_user($base, true);
+        $username = $username !== '' ? $username : 'advisor_' . $sourceKey . '_' . $externalId;
 
         if (username_exists($username)) {
-            $username .= '_' . substr(md5($email . time()), 0, 6);
+            $username .= '_' . substr(md5($email . $sourceKey . $externalId . time()), 0, 6);
         }
 
         $parts = explode(' ', $name, 2);

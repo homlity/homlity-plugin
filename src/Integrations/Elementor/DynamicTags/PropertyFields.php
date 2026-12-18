@@ -275,7 +275,7 @@ final class PropertyFields
             'money' => self::money($postId, $definition, $raw),
             'area' => self::area($postId, (string) $definition['meta'], $raw),
             'number' => self::number($postId, (string) $definition['meta'], $raw),
-            'bool' => self::boolean(self::meta($postId, (string) $definition['meta']) !== '', $raw),
+            'bool' => self::boolean(self::isTruthy(self::meta($postId, (string) $definition['meta'])), $raw),
             'terms' => self::terms($postId, $definition, $raw),
             'post' => self::postField($postId, (string) $definition['source']),
             'agent' => self::agent($postId, $definition),
@@ -438,6 +438,16 @@ final class PropertyFields
         }
 
         return $raw ? $value : number_format_i18n((float) $value, 0);
+    }
+
+    /**
+     * Los interruptores se guardan con formas distintas según el origen: el
+     * sync con el CRM escribe "yes"/"no", el editor "1"/"", otros orígenes
+     * "0" o "false". Que el metadato exista no significa que esté activo.
+     */
+    private static function isTruthy(string $value): bool
+    {
+        return in_array(strtolower($value), ['1', 'true', 'yes', 'si', 'sí', 'on'], true);
     }
 
     private static function boolean(bool $value, bool $raw): string

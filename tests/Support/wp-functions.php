@@ -1370,7 +1370,7 @@ if (!function_exists('get_user_by')) {
             if ($field === 'slug' && $user->user_nicename === (string) $value) {
                 return $user;
             }
-            if ($field === 'email' && $user->user_email === (string) $value) {
+            if ($field === 'email' && strtolower((string) $user->user_email) === strtolower((string) $value)) {
                 return $user;
             }
         }
@@ -1984,6 +1984,20 @@ if (!function_exists('wp_generate_password')) {
     }
 }
 
+if (!function_exists('email_exists')) {
+    /** @return int|false */
+    function email_exists(string $email)
+    {
+        foreach (WpStubs::$users as $user) {
+            if ($email !== '' && strtolower((string) $user->user_email) === strtolower($email)) {
+                return (int) $user->ID;
+            }
+        }
+
+        return false;
+    }
+}
+
 if (!function_exists('wp_insert_user')) {
     /**
      * @param array<string,mixed> $data
@@ -1991,9 +2005,13 @@ if (!function_exists('wp_insert_user')) {
      */
     function wp_insert_user(array $data)
     {
+        // Como WordPress: el correo es opcional, pero si viene debe ser válido y único.
         $email = (string) ($data['user_email'] ?? '');
-        if ($email === '' || !is_email($email)) {
+        if ($email !== '' && !is_email($email)) {
             return new \WP_Error('invalid_email', 'Correo no válido');
+        }
+        if ($email !== '' && email_exists($email)) {
+            return new \WP_Error('existing_user_email', 'Correo en uso');
         }
 
         $userId = ++WpStubs::$nextUserId;
